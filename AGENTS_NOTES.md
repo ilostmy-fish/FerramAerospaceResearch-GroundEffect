@@ -1,0 +1,48 @@
+# FAR ground-effect engineering notes
+
+## Current checkout (2026-11-25)
+
+The recreated fork is at `C:\collaborativeProjects\FerramAerospaceResearch-GroundEffect` on `master`, based on upstream commit `8c4ed896`. Origin is `https://github.com/ilostmy-fish/FerramAerospaceResearch-GroundEffect.git`. The ground-effect prototype, flight test, and development tooling are local working-tree changes until committed and pushed. The upstream solution filename `FerramAerospaceResearch.sln` is retained for compatibility with its CI workflows.
+
+## Baseline (2026-11-23, historical checkout)
+
+Development root: `C:\collaborativeProjects\Ferram-Aerospace-Research-Ground-Effect`. Local `ground_effect` has incorporated master through SHA `8c4ed896` (FAR v0.17 Maxwell line). At this review the local branch is 15 commits ahead of `origin/ground_effect`, with changes not pushed. Fork `https://github.com/ilostmy-fish/Ferram-Aerospace-Research-Ground-Effect`; upstream `https://github.com/KSPModStewards/Ferram-Aerospace-Research`.
+
+The repo already contains a complete three-project .NET Framework 4.8 solution, `buildtools` and `KspTests/KspTest` submodules, 356 passing unit tests and one previously skipped case. `dotnet build FerramAerospaceResearch.sln -c Debug` and `-c Release` both succeeded with zero warnings or errors. The dedicated KSP 1.12.5 installation had no FAR installed when the development configuration was retargeted.
+
+## Technical facts verified in the checked-out source
+
+- `FerramAerospaceResearch/LEGACYferram4/FARWingAerodynamicModel.cs`: wing coefficient calculations already track `CdInduced`, `CdProfile`, `Cl` and stall in per-thread scratch. Public `GetCdInduced()` and `GetCdProfile()` accessors exist near lines 502-510. Wing forces are ultimately applied via `part.AddForceAtPosition(force, AerodynamicCenter)` near line 1092. Handle editor predictions, snapshot data, wind, water, shielding and aero-failure calculations consistently. The solver now derives whole-wing effective aspect ratio through wing interaction; don't blindly infer it from vessel mesh extents.
+- `FerramAerospaceResearch/FARAeroComponents/FARAeroSection.cs`: voxel section computes its own pressure, crossflow and friction forces, torque, part drag factor and force distribution. Its generic `AeroForceModifier` callback receives (drag, lift/side-force magnitude, torque magnitude), not a world-space force vector, and may not intercept forces produced by legacy wing solvers. The modifier's simulation/snapshot behavior and thread restrictions are documented near lines 458-491.
+- `FerramAerospaceResearch/FARAPI.cs`: `SetPartAeroForceModifier`/`GetPartAeroForceModifier` near lines 539-558; the signature is coarse and not needed for the built-in ground-effect correction.
+- `FerramAerospaceResearch/LEGACYferram4/FARWingInteraction.cs`: FAR already measures connected wing-panel groups, spans, areas, outlines, mirrored tips and wing/body interaction. Use this existing geometry directly.
+
+## Goal
+
+Implement a fast and physically credible ground-effect response. At unchanged airspeed and geometric angle of attack near ground, a lifting wing should produce **more lift** than baseline FAR; induced drag should respond to proximity **independently of parasite/profile drag**. Effect should fade smoothly with increased wing height. It must not add arbitrary forces to non-lifting parts or make aircraft accelerate unrealistically.
+
+Performance is a hard constraint: **no new raycasts or physics queries, no new continuous mesh scanning, no per-frame LINQ/allocations**, avoid changes to FAR's expensive voxelization pipeline. Reuse available wing geometry, span, reference area, aerodynamics and solver state. Prefer computing static geometry only on wing/vessel change, with cheap orientation and local-height arithmetic at physics frequency. Existing KSP radar altitude yields an approximate terrain reference; document limitations on cliffs and uneven terrain rather than silently adding probes.
+
+**Selected architectural direction:** ground effect is an internal feature of this FAR fork, configurable through FAR settings/menus in a later milestone. The older FARGE plugin is motivation only; no external plugin, separate force solver, or generic public modifier callback is needed. Implement a small dedicated, optional coefficient-level correction in `FARWingAerodynamicModel` using FAR's own wing model and per-thread scratch. FAR already computes `Cl`, `CdInduced`, `CdProfile`, stall, effective aspect ratio and aerodynamic-center force application. On the subsonic path, obtain a ground-effect influence factor from existing wing geometry and inexpensive clearance arithmetic; correct lift at constant AoA and the **induced** contribution of drag consistently, leaving baseline profile drag intact. A coupled downwash/lifting-line approximation is worth testing: increase lift slope as downwash falls, and compute corrected induced drag with both the downwash reduction and the square of the resulting lift-coefficient ratio. Do not arbitrarily scale all drag. Preserve existing stall and coefficient-ordering behavior: note that FAR applies its stall lift/drag changes after initially computing induced/profile drag. Record pre/post correction coefficients for deterministic tests.
+
+For span and relative location, **reuse FAR's measured geometry rather than inventing any center-of-vessel or area-threshold tip estimator**. `FARWingInteraction.WingGroup` already links wing panels, maintains cached panel outlines, computes `B2`, `Area` and `TipToTip`, handles central body/root geometry, and invalidates on relevant changes. A single ungroupped FAR wing also has its own `b_2_actual` and `MAC_actual`: these are FAR's explicit geometry, not a heuristic. Evaluate height at the existing wing aerodynamic center (or a bounded number of samples drawn from cached FAR panel geometry if justified for broad/banked wings). Use one vessel-local approximate ground plane based on KSP's existing radar altitude, reference position, and gravity up, updated at most once per physics step; no additional physics raycasts or terrain probes. A sloping/uneven surface cannot be reconstructed exactly from one height datum, and should be documented as a deliberate limitation. Avoid an arbitrary root lift multiplier: FAR's existing wing grouping and baseline lift distribution already account for planform and wing/body interactions.
+
+FAR already computes stall effects in its actual lift. A second penalty based directly on `GetStall()` may double-count; use stall state to validate or bound corrections only where necessary. The implementation point matters: `CalculateCoefficients` computes `CdInduced`/`CdProfile` before applying its stall lift/drag changes. Keep a consistent pre-/post-stall model instead of scaling already-stalled lift and subtracting baseline induced drag indiscriminately. If baseline lift increases by factor `(1 + liftIncrement)`, the induced-drag approximation should account for the associated lift-coefficient square law **and** the ground-induced change in downwash/efficiency. Restrict or smoothly fade subsonic-ground-effect assumptions across transonic regimes. Voxelized body forces without a credible induced split should remain unchanged initially.
+
+## Calibration / verification references
+
+FAA Pilot's Handbook, ground effect: induced drag at constant coefficient is reduced about 1.4% at h/b = 1.0, 23.5% at h/b = 0.25, 47.6% at h/b = 0.10. The figures concern *induced* drag, not all drag. Ground effect also increases lift at constant geometric AoA. https://www.faa.gov/sites/faa.gov/files/2022-03/pilot_handbook.pdf
+
+NASA Glenn: induced drag is approximately `CDi = CL^2 / (pi AR e)`; profile/base drag is distinct. https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/
+
+Phillips & Hunsaker, lifting-line ground-effect predictions: behavior varies with span/clearance, planform and lift coefficient; h/b alone does not determine every case. https://digitalcommons.usu.edu/mae_facpub/81/
+
+Numbers above are calibration context, not user-authorized universal coefficient multipliers. Agent should choose justified and modest defaults, independent toggles or parameters, and clear documentation. Separate modeled changes in lift from modeled induced-drag change in telemetry.
+
+## Required proof
+
+First demonstrate, without relying on changed flight speed or pitch, more lift at the same AoA and speed near the surface and correct induced-versus-profile drag accounting. Show no change in out-of-effect cases or when disabled. Exercise left/right bank, low/high wing, shielded wings, flaps/control surfaces, high AoA/stall, vessel changes and saved loads. Verify editor prediction/sweep safety and no new physics casts or significant frame allocations. Include baseline tests, new unit tests where sensible, controlled KspTest/flight measurements, and representative free-flight approach/flare. Stop for review once the basic physical model and performance are demonstrable.
+
+## Development / operational guardrails
+
+The ignored `Directory.Build.props.user` sets `KSP_DIR_BUILD` to `C:\KSP\Kerbal Space Program (far-ge)`. Keep `KSP_DIR_INSTALL` empty because FAR's upstream `Directory.Build.targets` deletes and replaces the target FAR game directory when that property is set. Build outputs go under `bin/` and the repository's staging `GameData/` folder. Use `scripts/ground-effect-dev.ps1` for backed-up deployment to the dedicated FAR development installation. The ignored in-game runner settings also target that installation. Never modify the general-purpose Test, Main, or DualRay installations. Do not commit or push without permission.

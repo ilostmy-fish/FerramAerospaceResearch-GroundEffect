@@ -100,6 +100,21 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
         private VehicleAerodynamics _vehicleAero;
         private VesselIntakeRamDrag _vesselIntakeRamDrag;
+        private float groundEffectTime = float.NaN;
+        private WingGroundEffect groundEffect;
+
+        // The first wing to run in this physics step samples the cached KSP state for all wings.
+        internal WingGroundEffect GetGroundEffect()
+        {
+            float time = Time.fixedTime;
+            if (groundEffectTime != time)
+            {
+                groundEffectTime = time;
+                groundEffect = new WingGroundEffect(vessel);
+            }
+            return groundEffect;
+        }
+
         private CachedSimResults lastSimResults;
         // Predictions can come from more than one thread; the memo is read and written whole under this lock.
         private readonly object lastSimResultsLock = new object();

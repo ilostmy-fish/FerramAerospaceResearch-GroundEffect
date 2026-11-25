@@ -1079,6 +1079,16 @@ namespace ferram4
         // the group GroupForAR last found on the main thread, measured (AsWing), so other threads only read it
         private volatile WingGroup arGroup;
 
+        // Read the group already resolved by SpanChainedAR. TipToTip assumes a mirror across the body.
+        internal double GroundEffectGroupSpan
+        {
+            get
+            {
+                WingGroup group = arGroup;
+                return group == null ? 0 : group.RootOnCenter ? group.TipToTip : group.B2;
+            }
+        }
+
         /// <summary>
         ///     Finds this panel's group on the main thread for the threads that cannot: before a parallel sweep or a vessel
         ///     snapshot

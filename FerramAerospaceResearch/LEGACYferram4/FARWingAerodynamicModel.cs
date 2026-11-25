@@ -154,6 +154,18 @@ namespace ferram4
         // the aspect ratio the lift slope uses, and the panel's own (semispan over chord), as last computed
         internal double EffectiveAR => _scratch.effective_AR;
         internal double OwnAR => _scratch.transformed_AR;
+
+        internal double GroundEffectSpan
+        {
+            get
+            {
+                double groupSpan = wingInteraction.GroundEffectGroupSpan;
+                return groupSpan > 0 ? groupSpan : b_2_actual;
+            }
+        }
+
+        private Vessel groundEffectVessel;
+        private FARVesselAero groundEffectVesselAero;
         private FARAeroPartModule aeroModule;
 
         public short srfAttachNegative = 1;
@@ -1005,7 +1017,20 @@ namespace ferram4
                     {
                         double AoA = CalculateAoA(velocity);
                         double failureForceScaling = FARAeroUtil.GetFailureForceScaling(partVessel);
-                        Vector3d force = DoCalculateForces(velocity, machNumber, AoA, rho, failureForceScaling);
+                        WingGroundEffect groundEffect = default;
+                        if (WingGroundEffect.Enabled && machNumber < 0.8 && part.submergedPortion <= 0)
+                        {
+                            if (groundEffectVessel != partVessel || groundEffectVesselAero == null)
+                            {
+                                groundEffectVessel = partVessel;
+                                groundEffectVesselAero = partVessel.GetComponent<FARVesselAero>();
+                            }
+                            if (groundEffectVesselAero != null)
+                                groundEffect = groundEffectVesselAero.GetGroundEffect();
+                        }
+
+                        Vector3d force = DoCalculateForces(velocity, machNumber, AoA, rho, failureForceScaling,
+                                                           groundEffect: in groundEffect);
 
                         worldSpaceForce = force;
 
@@ -1184,7 +1209,8 @@ namespace ferram4
             double density,
             double failureForceScaling,
             bool updateAeroArrows = true,
-            double? skinFrictionOverride = null
+            double? skinFrictionOverride = null,
+            in WingGroundEffect groundEffect = default
         )
         {
             double v_scalar = velocity.magnitude;
@@ -1231,7 +1257,7 @@ namespace ferram4
 
             skinFrictionDrag *= 1.1; //account for thickness
 
-            CalculateCoefficients(MachNumber, AoA, skinFrictionDrag);
+            CalculateCoefficients(MachNumber, AoA, skinFrictionDrag, in groundEffect, forward);
 
 
             //lift and drag vectors
@@ -1476,7 +1502,8 @@ namespace ferram4
         /// <summary>
         ///     This calculates the lift and drag coefficients
         /// </summary>
-        private void CalculateCoefficients(double MachNumber, double AoA, double skinFrictionCoefficient)
+        private void CalculateCoefficients(double MachNumber, double AoA, double skinFrictionCoefficient,
+                                           in WingGroundEffect groundEffect, Vector3 wingNormal)
         {
             _scratch.minStall = 0;
 
@@ -1515,9 +1542,19 @@ namespace ferram4
 
                 if (Math.Abs(_scratch.Cl) > Math.Abs(ACweight))
                     ACshift *= Math.Abs(ACweight / _scratch.Cl).Clamp(0, 1);
-                _scratch.Cd = _scratch.Cl * _scratch.Cl / _scratch.piARe; //Drag due to 3D effects on wing and base constant
-                _scratch.CdInduced = _scratch.Cd;
-                _scratch.Cd += Cd0;
+
+                double downwashRatio = 1;
+                if (groundEffect.Valid &&
+                    groundEffect.TryGetCorrection(_scratch.AerodynamicCenter, wingNormal, GroundEffectSpan,
+                                                  _scratch.liftslope, _scratch.effective_AR, MachNumber, _scratch.stall,
+                                                  out double liftRatio, out downwashRatio))
+                {
+                    _scratch.Cl *= liftRatio;
+                    _scratch.FinalLiftSlope *= liftRatio;
+                }
+
+                _scratch.CdInduced = _scratch.Cl * _scratch.Cl / _scratch.piARe * downwashRatio;
+                _scratch.Cd = _scratch.CdInduced + Cd0;
             }
             /*
              * Supersonic nonlinear lift / drag code

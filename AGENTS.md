@@ -1,0 +1,13 @@
+# Ground-effect FAR fork: agent entrypoint
+
+The active development branch is `master` in `C:\collaborativeProjects\FerramAerospaceResearch-GroundEffect` (origin: `ilostmy-fish/FerramAerospaceResearch-GroundEffect`). Read `AGENTS_NOTES.md` before modifying FAR. This is a fork of the FAR v0.17 Maxwell line, updated to include the latest merged master changes. The initial flight ground-effect prototype and its in-game test are present. Editor/prediction consistency, menu integration, broader flight validation and measured performance remain follow-up work.
+
+## Goal and constraints
+
+Implement physically credible **near-ground lift enhancement and induced-drag relief** within FAR's own aerodynamic force pipeline. The user requires a **highly efficient, allocation-conscious implementation with no additional terrain/physics raycasts** and no continuous vessel mesh scans. Reuse FAR's already calculated wing area/span/force/coefficients, effective wing grouping, stall results and force application points where practical. Geometry estimates may be cached on vessel/wing changes; use existing KSP terrain altitude and aircraft orientation for a low-cost approximate height model, and document its terrain limitations.
+
+Ground effect is a **built-in feature of this FAR fork**, with later configuration through FAR's own menus. There is no FARGE integration or dependency. Prefer a narrow internal coefficient correction using FAR's existing lift and induced/profile drag calculations, rather than an external modifier or second force solver. Maintain the original behavior when disabled, outside ground effect, or on non-wing parts. Respect FAR's threaded editor sweeps, snapshots, flight force applications, control surfaces, wind, shielding and wing interactions. No magic upward world force, global fuselage drag discount, duplicate aero force, or double application of stall reduction.
+
+Important source starting points: `FerramAerospaceResearch/LEGACYferram4/FARWingAerodynamicModel.cs` (lift, induced/profile drag, stall and aerodynamic-center force application); `FerramAerospaceResearch/LEGACYferram4/FARWingInteraction.cs` (already measured wing-group span, area, planform and cached geometry); `FerramAerospaceResearch/FARAeroComponents/FARAeroSection.cs` (separate voxel body aerodynamics, initially unchanged); `FerramAerospaceResearch/FARVesselSnapshot.cs` and `KspTests/` (prediction/validation). FAR already knows the wing geometry. Do not construct a new vessel-center or wingtip estimator from vessel surface area or mesh scanning.
+
+# Use a visible KSP window for agent-run validation so the user can watch. Pass `-screen-fullscreen 0` when launching the test game from the command line.
