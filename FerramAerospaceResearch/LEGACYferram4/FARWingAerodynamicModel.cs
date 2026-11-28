@@ -1016,7 +1016,11 @@ namespace ferram4
                     if (rho > 0 && v_scalar > 0.1)
                     {
                         double AoA = CalculateAoA(velocity);
-                        double failureForceScaling = FARAeroUtil.GetFailureForceScaling(partVessel);
+                        bool allowFailures = FARDebugValues.allowStructuralFailures;
+                        // The scaling also controls submerged lift and drag in DoCalculateForces.
+                        double failureForceScaling = allowFailures || part.submergedPortion > 0
+                                                         ? FARAeroUtil.GetFailureForceScaling(partVessel)
+                                                         : 1.0;
                         WingGroundEffect groundEffect = default;
                         if (WingGroundEffect.Enabled && machNumber < 0.8 && part.submergedPortion <= 0)
                         {
@@ -1099,29 +1103,32 @@ namespace ferram4
                             worldSpaceForce = force + waterDragForce;
                         }
 
-                        Vector3d scaledForce = worldSpaceForce;
-                        //This accounts for the effect of flap effects only being handled by the rearward surface
-                        scaledForce *= S / (S + wingInteraction.EffectiveUpstreamArea);
+                        if (allowFailures)
+                        {
+                            Vector3d scaledForce = worldSpaceForce;
+                            //This accounts for the effect of flap effects only being handled by the rearward surface
+                            scaledForce *= S / (S + wingInteraction.EffectiveUpstreamArea);
 
-                        Vector3 forward = part_transform.forward;
-                        double forwardScaledForceMag = Vector3d.Dot(scaledForce, forward);
-                        Vector3d forwardScaledForce = forwardScaledForceMag * (Vector3d)forward;
+                            Vector3 forward = part_transform.forward;
+                            double forwardScaledForceMag = Vector3d.Dot(scaledForce, forward);
+                            Vector3d forwardScaledForce = forwardScaledForceMag * (Vector3d)forward;
 
-                        if (Math.Abs(forwardScaledForceMag) >
-                            YmaxForce * failureForceScaling * (1 + part.submergedPortion * 1000) ||
-                            (scaledForce - forwardScaledForce).magnitude >
-                            XZmaxForce * failureForceScaling * (1 + part.submergedPortion * 1000))
-                            if (part.parent && !partVessel.packed)
-                            {
-                                partVessel.SendMessage("AerodynamicFailureStatus");
-                                string msg = Localizer.Format("FARFlightLogAeroFailure",
-                                                              KSPUtil.PrintTimeStamp(FlightLogger.met),
-                                                              part.partInfo.title);
-                                FlightLogger.eventLog.Add(msg);
-                                part.decouple(25);
-                                if (FARDebugValues.aeroFailureExplosions)
-                                    FXMonger.Explode(part, AerodynamicCenter, 1);
-                            }
+                            if (Math.Abs(forwardScaledForceMag) >
+                                YmaxForce * failureForceScaling * (1 + part.submergedPortion * 1000) ||
+                                (scaledForce - forwardScaledForce).magnitude >
+                                XZmaxForce * failureForceScaling * (1 + part.submergedPortion * 1000))
+                                if (part.parent && !partVessel.packed)
+                                {
+                                    partVessel.SendMessage("AerodynamicFailureStatus");
+                                    string msg = Localizer.Format("FARFlightLogAeroFailure",
+                                                                  KSPUtil.PrintTimeStamp(FlightLogger.met),
+                                                                  part.partInfo.title);
+                                    FlightLogger.eventLog.Add(msg);
+                                    part.decouple(25);
+                                    if (FARDebugValues.aeroFailureExplosions)
+                                        FXMonger.Explode(part, AerodynamicCenter, 1);
+                                }
+                        }
 
                         part.AddForceAtPosition(force, AerodynamicCenter);
                     }

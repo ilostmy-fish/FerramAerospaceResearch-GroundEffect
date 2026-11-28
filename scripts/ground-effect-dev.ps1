@@ -3,7 +3,8 @@ param(
     [string] $Configuration = 'Debug',
     [switch] $UnitTests,
     [switch] $Deploy,
-    [switch] $DisableLegacyFarge
+    [switch] $DisableLegacyFarge,
+    [switch] $Launch
 )
 
 Set-StrictMode -Version Latest
@@ -34,6 +35,17 @@ if ($UnitTests -and $Configuration -ne 'Release') {
 }
 if ($Deploy -and $Configuration -ne 'Release') {
     throw 'Test-game deployment requires -Configuration Release.'
+}
+if ($Launch -and -not $Deploy) {
+    throw 'Launching KSP requires -Deploy.'
+}
+if ($Launch) {
+    $exePath = Join-Path $approvedGame 'KSP_x64.exe'
+    if (-not (Test-Path -LiteralPath $exePath -PathType Leaf)) {
+        throw "KSP executable not found: $exePath"
+    }
+    # Verify that the lifetime helper can load before changing the game installation.
+    Add-Type -Path (Join-Path $PSScriptRoot 'FarGeLaunchedProcessJob.cs') -ErrorAction Stop
 }
 
 Write-Host "Building FAR-GE ($Configuration)..."
@@ -110,3 +122,35 @@ catch {
 Write-Host "Deployed FAR $Configuration to $targetFAR"
 if ($fargeMoved) { Write-Host 'Disabled the legacy FARGE2.dll in the FAR development game.' }
 Write-Host "Deployment backup folder: $backupRoot"
+
+if ($Launch) {
+    Write-Host "Launching $exePath"
+    # Keep KSP bound to Rider's run, even if Rider forcibly stops PowerShell.
+    $gameJob = New-Object FarGeLaunchedProcessJob
+    $gameProcess = $null
+    try {
+        $gameProcess = Start-Process -FilePath $exePath -WorkingDirectory $approvedGame -PassThru
+        try {
+            $gameJob.Assign($gameProcess)
+        }
+        catch {
+            if (-not $gameProcess.HasExited) {
+                Stop-Process -Id $gameProcess.Id -Force -ErrorAction SilentlyContinue
+            }
+            throw
+        }
+
+        Write-Host "KSP started (PID $($gameProcess.Id)). Waiting for exit; stopping this run will also close KSP."
+        $gameProcess.WaitForExit()
+        Write-Host "KSP exited with code $($gameProcess.ExitCode)."
+        if ($gameProcess.ExitCode -ne 0) {
+            exit $gameProcess.ExitCode
+        }
+    }
+    finally {
+        $gameJob.Dispose()
+        if ($null -ne $gameProcess) {
+            $gameProcess.Dispose()
+        }
+    }
+}

@@ -572,7 +572,7 @@ namespace FerramAerospaceResearch.FARAeroComponents
             part.dragScalar = 0;
             part.bodyLiftScalar = 0;
 
-            if (!vessel.packed)
+            if (FARDebugValues.allowStructuralFailures && !vessel.packed)
                 CheckAeroStressFailure();
 
             Rigidbody rb = part.Rigidbody;
