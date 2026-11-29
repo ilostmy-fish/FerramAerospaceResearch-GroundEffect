@@ -191,6 +191,14 @@ namespace ferram4
         public double XZmaxForce = double.MaxValue;
 
         public Vector3 worldSpaceForce;
+        private FARCondensation.Load condensationLoad;
+        private float condensationTick = float.NaN;
+
+        internal bool TryGetCondensationLoad(float tick, out FARCondensation.Load load)
+        {
+            load = condensationLoad;
+            return condensationTick == tick && !isShielded && load.IsValid;
+        }
 
         protected double NUFAR_areaExposedFactor;
         protected double NUFAR_totalExposedAreaFactor;
@@ -1131,6 +1139,13 @@ namespace ferram4
                         }
 
                         part.AddForceAtPosition(force, AerodynamicCenter);
+                        if (part.submergedPortion <= 0 && part.vessel == partVessel)
+                        {
+                            Transform transform = part.partTransform;
+                            condensationLoad = new FARCondensation.Load(part, transform.InverseTransformDirection(velocity),
+                                transform.InverseTransformDirection(force), (float)rho, (float)S, true, (float)AoA, (float)stall);
+                            condensationTick = Time.fixedTime;
+                        }
                     }
                     else
                     {

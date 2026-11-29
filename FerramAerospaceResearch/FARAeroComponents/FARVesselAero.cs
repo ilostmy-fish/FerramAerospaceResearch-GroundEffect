@@ -328,6 +328,17 @@ namespace FerramAerospaceResearch.FARAeroComponents
         private static bool loggedOffMainThread;
         private static bool loggedNoSlot;
 
+        internal void ReadCondensationLoads(float tick, List<FARCondensation.Load> loads)
+        {
+            foreach (FARAeroPartModule body in _currentAeroModules)
+                if (body && body.part && body.part.vessel == vessel && body.TryGetCondensationLoad(tick, out var load))
+                    loads.Add(load);
+
+            foreach (FARWingAerodynamicModel wing in _legacyWingModels)
+                if (wing && wing.part && wing.part.vessel == vessel && wing.TryGetCondensationLoad(tick, out var load))
+                    loads.Add(load);
+        }
+
         public void SimulateAeroProperties(
             out Vector3 aeroForce,
             out Vector3 aeroTorque,

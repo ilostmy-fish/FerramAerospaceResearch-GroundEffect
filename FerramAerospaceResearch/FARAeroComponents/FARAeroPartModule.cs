@@ -175,6 +175,14 @@ namespace FerramAerospaceResearch.FARAeroComponents
 
         private Vector3 worldSpaceVelNorm;
         public Vector3 worldSpaceAeroForce;
+        private FARCondensation.Load condensationLoad;
+        private float condensationTick = float.NaN;
+
+        internal bool TryGetCondensationLoad(float tick, out FARCondensation.Load load)
+        {
+            load = condensationLoad;
+            return condensationTick == tick && load.IsValid;
+        }
         public Vector3 worldSpaceTorque;
 
         public Vector3 totalWorldSpaceAeroForce;
@@ -587,6 +595,11 @@ namespace FerramAerospaceResearch.FARAeroComponents
             if (part.submergedPortion <= 0)
             {
                 part.AddForce(worldSpaceAeroForce);
+                // Mean projected area across the three part axes. The integrated body force
+                // constrains the pressure reconstruction but does not specify a skin pressure.
+                condensationLoad = new FARCondensation.Load(part, partLocalVel, partLocalForce,
+                    (float)part.atmDensity, (float)(projectedArea.totalArea / 6), false);
+                condensationTick = Time.fixedTime;
             }
             else
             {
