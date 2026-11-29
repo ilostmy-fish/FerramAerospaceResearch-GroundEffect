@@ -1101,6 +1101,18 @@ namespace ferram4
         /// </summary>
         internal object WingKey => GroupForAR();
 
+        // Visual geometry also needs the connected wing when the aspect-ratio correction is disabled.
+        internal Part CondensationWingRoot()
+        {
+            if (parentWingModule == null || parentWingPart == null || vesselParts == null)
+                return null;
+            if (parentWingModule is FARControllableSurface && FindHostWing())
+                return hostWing.Members[0].part;
+            if (!Current(wingGroup, parentWingPart))
+                WingGroup.Build(parentWingModule, vesselParts);
+            return wingGroup != null ? wingGroup.Members[0].part : parentWingPart;
+        }
+
         /// <summary>
         ///     The effective aspect ratio of this panel. Panels that touch, in about the same plane, are one wing however it
         ///     was cut: along the span, along the chord, or overlapping. Each panel takes the aspect ratio of the whole wing

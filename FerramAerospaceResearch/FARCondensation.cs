@@ -97,5 +97,16 @@ namespace FerramAerospaceResearch
                 corners[i] = transform.InverseTransformPoint(corners[i]);
             return true;
         }
+
+        /// <summary>
+        /// Identifies the connected wing for condensation geometry. A hinged surface can
+        /// share its host's outline. Resolve again after a geometry change.
+        /// </summary>
+        public static Part GetWingRoot(Part part)
+        {
+            if (!MainThread.IsMainThread || !part)
+                return null;
+            return part.FindModuleImplementingFast<FARWingAerodynamicModel>()?.WingInteraction?.CondensationWingRoot();
+        }
     }
 }
