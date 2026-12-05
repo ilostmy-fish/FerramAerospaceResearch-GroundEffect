@@ -4,7 +4,7 @@
         game (loading, voxels, aero, wings, heating, the GUI) against what it should. The Far* ones are explicit, run by
         name only: the long thermal flights, those flown on AtmosphereAutopilot and those still to port. Loaded by KSP,
         so net48, built against the install in KspDir (see ../Directory.Build.props) and against the FAR build the runs
-        lay over the instance (FarGameData, else this repository's GameData/FerramAerospaceResearch), whose internals it
+        lay over the instance (FarGameData, else this repository's GameData/FerramAerospaceResearch-GroundEffect), whose internals it
         sees (InternalsVisibleTo). FerramAerospaceResearch.KspTests.Run runs them with dotnet test.
     -->
     <PropertyGroup>
@@ -15,7 +15,7 @@
         <IsPackable>false</IsPackable>
         <IsTestProject>false</IsTestProject>
         <FarPlugins Condition="'$(FarPlugins)' == '' and '$(FarGameData)' != ''">$(FarGameData)/Plugins</FarPlugins>
-        <FarPlugins Condition="'$(FarPlugins)' == ''">$(MSBuildThisFileDirectory)../../GameData/FerramAerospaceResearch/Plugins</FarPlugins>
+        <FarPlugins Condition="'$(FarPlugins)' == ''">$(MSBuildThisFileDirectory)../../GameData/FerramAerospaceResearch-GroundEffect/Plugins</FarPlugins>
     </PropertyGroup>
     <PropertyGroup>
         <!-- the harness and these modules from the KspTest submodule, compile-time only: the runner deploys them -->
@@ -30,7 +30,7 @@
     </ItemGroup>
     <Target Name="FarKspTestsCheckInputs" BeforeTargets="ResolveAssemblyReferences">
         <Error Condition="!Exists('$(FarPlugins)/FerramAerospaceResearch.dll')"
-               Text="No FAR build at $(FarPlugins): build FerramAerospaceResearch.sln first, or set FarGameData." />
+               Text="No FAR build at $(FarPlugins): build FerramAerospaceResearch-GroundEffect.sln first, or set FarGameData." />
     </Target>
     <Import Project="$(KspTestRoot)/build/KspTest.FromSource.targets" />
 </Project>

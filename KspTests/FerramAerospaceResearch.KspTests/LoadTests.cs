@@ -409,7 +409,7 @@ namespace FerramAerospaceResearch.KspTests
             try
             {
                 ctx.Step("a path to no bundle");
-                path.Value = "FerramAerospaceResearch/Assets/no_such_bundle.far";   // relative to GameData, as in the config
+                path.Value = "FerramAerospaceResearch-GroundEffect/Assets/no_such_bundle.far";   // relative to GameData, as in the config
                 string bad = path.Value;
                 ctx.Record("badPath", bad);
                 Assert.True(System.IO.Path.IsPathRooted(bad) && bad.EndsWith("no_such_bundle.far"), $"the config's path made absolute ({bad})");

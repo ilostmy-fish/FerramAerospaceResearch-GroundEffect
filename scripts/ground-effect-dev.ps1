@@ -11,7 +11,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $repo = Split-Path -Path $PSScriptRoot -Parent
-$solution = Join-Path $repo 'FerramAerospaceResearch.sln'
+$solution = Join-Path $repo 'FerramAerospaceResearch-GroundEffect.sln'
 $approvedGame = [IO.Path]::GetFullPath('C:\KSP\Kerbal Space Program (far-ge)').TrimEnd('\')
 $localProperties = Join-Path $repo 'Directory.Build.props.user'
 if (-not (Test-Path -LiteralPath $localProperties)) {
@@ -28,7 +28,7 @@ if (-not [string]::Equals($buildGame, $approvedGame, [StringComparison]::Ordinal
     throw "This helper only builds against the dedicated FAR development installation: $approvedGame"
 }
 if ($null -ne $installNode -and -not [string]::IsNullOrWhiteSpace($installNode.InnerText)) {
-    throw 'KSP_DIR_INSTALL must be empty: the upstream automatic install target deletes the destination FAR folder.'
+    throw 'KSP_DIR_INSTALL must be empty: the automatic install target replaces the destination FAR folder without backup.'
 }
 if ($UnitTests -and $Configuration -ne 'Release') {
     throw 'Unit tests are configured to consume the Release build; pass -Configuration Release.'
@@ -69,8 +69,11 @@ if (Get-Process -Name KSP_x64, KSP -ErrorAction SilentlyContinue) {
 }
 
 $gameData = Join-Path $approvedGame 'GameData'
-$sourceFAR = Join-Path $repo 'GameData\FerramAerospaceResearch'
-$targetFAR = Join-Path $gameData 'FerramAerospaceResearch'
+$sourceFAR = Join-Path $repo 'GameData\FerramAerospaceResearch-GroundEffect'
+$targetFAR = Join-Path $gameData 'FerramAerospaceResearch-GroundEffect'
+# The fork deliberately retains the original assembly names. Migrate the
+# old folder as well, so KSP cannot load both copies.
+$legacyFAR = Join-Path $gameData 'FerramAerospaceResearch'
 $originalFarge = Join-Path $gameData 'GroundEffectFAR\FARGE2.dll'
 $hasFarge = Test-Path -LiteralPath $originalFarge
 if ($hasFarge -and -not $DisableLegacyFarge) {
@@ -89,16 +92,24 @@ if (-not (Test-Path -LiteralPath $gameData)) {
 
 $backupRoot = Join-Path $repo ('local\test-backups\' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
-$backupFar = Join-Path $backupRoot 'FerramAerospaceResearch'
+$backupFar = Join-Path $backupRoot 'FerramAerospaceResearch-GroundEffect'
+$backupLegacyFar = Join-Path $backupRoot 'FerramAerospaceResearch'
 $backupFarge = Join-Path $backupRoot 'FARGE2.dll'
 $farMoved = $false
+$legacyFarMoved = $false
 $fargeMoved = $false
+$copyStarted = $false
 
 try {
     if (Test-Path -LiteralPath $targetFAR) {
         Move-Item -LiteralPath $targetFAR -Destination $backupFar -ErrorAction Stop
         $farMoved = $true
     }
+    if (Test-Path -LiteralPath $legacyFAR) {
+        Move-Item -LiteralPath $legacyFAR -Destination $backupLegacyFar -ErrorAction Stop
+        $legacyFarMoved = $true
+    }
+    $copyStarted = $true
     Copy-Item -LiteralPath $sourceFAR -Destination $targetFAR -Recurse -Force -ErrorAction Stop
     if ($hasFarge) {
         Move-Item -LiteralPath $originalFarge -Destination $backupFarge -ErrorAction Stop
@@ -106,20 +117,34 @@ try {
     }
 }
 catch {
-    Write-Warning 'Deployment failed. Attempting to restore the previous test-game FAR and FARGE state.'
-    if ($fargeMoved -and (Test-Path -LiteralPath $backupFarge)) {
-        Move-Item -LiteralPath $backupFarge -Destination $originalFarge -Force
+    $deploymentError = $_
+    Write-Warning "Deployment failed. Restoring previous test-game files. Backups: $backupRoot"
+    # Only remove a partial new copy. A failed initial backup must never
+    # cause deletion of the original target.
+    if ($copyStarted -and (Test-Path -LiteralPath $targetFAR)) {
+        try { Remove-Item -LiteralPath $targetFAR -Recurse -Force -ErrorAction Stop }
+        catch { Write-Warning "Could not remove partial FAR package: $_" }
     }
-    if (Test-Path -LiteralPath $targetFAR) {
-        Remove-Item -LiteralPath $targetFAR -Recurse -Force
+    foreach ($entry in @(
+        @{ Moved = $farMoved; Backup = $backupFar; Original = $targetFAR },
+        @{ Moved = $legacyFarMoved; Backup = $backupLegacyFar; Original = $legacyFAR },
+        @{ Moved = $fargeMoved; Backup = $backupFarge; Original = $originalFarge }
+    )) {
+        if ($entry.Moved -and (Test-Path -LiteralPath $entry.Backup)) {
+            try {
+                if (Test-Path -LiteralPath $entry.Original) {
+                    throw "Original path is occupied: $($entry.Original)"
+                }
+                Move-Item -LiteralPath $entry.Backup -Destination $entry.Original -ErrorAction Stop
+            }
+            catch { Write-Warning "Restoration failed; backup retained at $($entry.Backup): $_" }
+        }
     }
-    if ($farMoved -and (Test-Path -LiteralPath $backupFar)) {
-        Move-Item -LiteralPath $backupFar -Destination $targetFAR -Force
-    }
-    throw
+    throw $deploymentError
 }
 
 Write-Host "Deployed FAR $Configuration to $targetFAR"
+if ($legacyFarMoved) { Write-Host 'Backed up the legacy FerramAerospaceResearch folder to prevent duplicate FAR assemblies.' }
 if ($fargeMoved) { Write-Host 'Disabled the legacy FARGE2.dll in the FAR development game.' }
 Write-Host "Deployment backup folder: $backupRoot"
 

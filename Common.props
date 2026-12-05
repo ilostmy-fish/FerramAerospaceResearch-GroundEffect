@@ -16,7 +16,7 @@
     <KSPBT_GameRoot Condition=" '$(KSPBT_GameRoot)' == '' And '$(KSP_DIR_BUILD)' != '' ">$(KSP_DIR_BUILD)</KSPBT_GameRoot>
     <!-- Never run CKAN against the install, CI installs dependencies in its own step -->
     <KSPBT_InstallCKANDependencies>false</KSPBT_InstallCKANDependencies>
-    <!-- buildtools does these: AssemblyInfo.cs, FAR.version from FAR.version.in, and the postbuild copy -->
+    <!-- FAR owns assembly metadata/version files and complete package staging. -->
     <KSPBT_GenerateAssemblyAttribute>false</KSPBT_GenerateAssemblyAttribute>
     <KSPBT_GenerateDependencyAttributes>false</KSPBT_GenerateDependencyAttributes>
     <KSPBT_GenerateVersionFile>false</KSPBT_GenerateVersionFile>

@@ -2,7 +2,7 @@
 
 ## Current checkout (2026-11-25)
 
-The recreated fork is at `C:\collaborativeProjects\FerramAerospaceResearch-GroundEffect` on `master`, based on upstream commit `8c4ed896`. Origin is `https://github.com/ilostmy-fish/FerramAerospaceResearch-GroundEffect.git`. The ground-effect prototype, flight test, and development tooling are local working-tree changes until committed and pushed. The upstream solution filename `FerramAerospaceResearch.sln` is retained for compatibility with its CI workflows.
+The recreated fork is at `C:\collaborativeProjects\FerramAerospaceResearch-GroundEffect` on `master`, based on upstream commit `8c4ed896`. Origin is `https://github.com/ilostmy-fish/FerramAerospaceResearch-GroundEffect.git`. The ground-effect prototype, flight test, and development tooling are local working-tree changes until committed and pushed. The solution is now `FerramAerospaceResearch-GroundEffect.sln`; CI and local development paths use the renamed solution. FAR assembly/project/namespace/config identifiers remain unchanged.
 
 ## Baseline (2026-11-23, historical checkout)
 
@@ -45,4 +45,4 @@ First demonstrate, without relying on changed flight speed or pitch, more lift a
 
 ## Development / operational guardrails
 
-The ignored `Directory.Build.props.user` sets `KSP_DIR_BUILD` to `C:\KSP\Kerbal Space Program (far-ge)`. Keep `KSP_DIR_INSTALL` empty because FAR's upstream `Directory.Build.targets` deletes and replaces the target FAR game directory when that property is set. Build outputs go under `bin/` and the repository's staging `GameData/` folder. Use `scripts/ground-effect-dev.ps1` for backed-up deployment to the dedicated FAR development installation. The ignored in-game runner settings also target that installation. Never modify the general-purpose Test, Main, or DualRay installations. Do not commit or push without permission.
+The ignored `Directory.Build.props.user` sets `KSP_DIR_BUILD` to `C:\KSP\Kerbal Space Program (far-ge)`. Keep `KSP_DIR_INSTALL` empty because FAR's upstream `Directory.Build.targets` deletes and replaces the target FAR game directory when that property is set. Build outputs go under `bin/`. Non-Editor main-project builds reconstruct `GameData/FerramAerospaceResearch-GroundEffect/` from tracked `PackageAssets/FerramAerospaceResearch/`, prebuilt Unity shader bundles and the three assemblies via `scripts/stage-package.py`. The generated folder is ignored by Git; edit source assets instead. The dev deploy script backs up both old/new installation folder names to avoid duplicate assembly loads. Use `scripts/ground-effect-dev.ps1` for backed-up deployment to the dedicated FAR development installation. The ignored in-game runner settings also target that installation. Never modify the general-purpose Test, Main, or DualRay installations. Do not commit or push without permission.

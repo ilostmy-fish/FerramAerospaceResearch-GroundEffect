@@ -57,7 +57,7 @@
 
     <Target Name="FarUnitTestsCheckInputs" BeforeTargets="ResolveAssemblyReferences">
         <Error Condition="!Exists('$(FarBin)/FerramAerospaceResearch.dll')"
-               Text="No FAR build at $(FarBin): build FerramAerospaceResearch.sln (Release) first, or set FarBin." />
+               Text="No FAR build at $(FarBin): build FerramAerospaceResearch-GroundEffect.sln (Release) first, or set FarBin." />
         <Error Condition="!Exists('$(KspManaged)/Assembly-CSharp.dll')"
                Text="No KSP assemblies at $(KspManaged): set KspDir (a KSP install, or KSPBuildTools' stripped KSP_ROOT)." />
     </Target>

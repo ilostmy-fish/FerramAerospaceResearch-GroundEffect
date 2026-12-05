@@ -42,7 +42,7 @@
         <KspMod Include="FerramAerospaceResearchContinued;KSPBurst;ProceduralParts;B9-PWings-Fork;AtmosphereAutopilot" />
         <!-- this repository's FAR build over CKAN's: FarGameData (a property, or the environment), else GameData/ -->
         <KspOverlay Include="$(FarGameData)" Condition="'$(FarGameData)' != ''" />
-        <KspOverlay Include="..\..\GameData\FerramAerospaceResearch" Condition="'$(FarGameData)' == ''" />
+        <KspOverlay Include="..\..\GameData\FerramAerospaceResearch-GroundEffect" Condition="'$(FarGameData)' == ''" />
     </ItemGroup>
     <ItemGroup>
         <!-- the crafts the tests fly that KSP and FAR do not ship as they are, put into every run's save -->

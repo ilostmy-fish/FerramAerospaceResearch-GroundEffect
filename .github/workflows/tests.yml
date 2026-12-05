@@ -139,13 +139,13 @@ jobs:
           python -m buildtools replace
       - uses: KSPModdingLibs/KSPBuildTools/.github/actions/compile@1.1.1
         with:
-          solution-file-path: FerramAerospaceResearch.sln
-      # the tests' FAR (GameData/FerramAerospaceResearch) and KSPBurst's Unity packages (kspburst: Unity.Mathematics and
+          solution-file-path: FerramAerospaceResearch-GroundEffect.sln
+      # the tests' FAR (GameData/FerramAerospaceResearch-GroundEffect) and KSPBurst's Unity packages (kspburst: Unity.Mathematics and
       # the rest, which FAR's types need and the stock game the unit tests run against does not have), as ci/ (ci.sh)
       - name: The tests' artifact
         run: |
           mkdir -p "$RUNNER_TEMP/far-ci/GameData" "$RUNNER_TEMP/far-ci/kspburst"
-          cp -r GameData/FerramAerospaceResearch "$RUNNER_TEMP/far-ci/GameData/"
+          cp -r GameData/FerramAerospaceResearch-GroundEffect "$RUNNER_TEMP/far-ci/GameData/"
           cp "$KSP_ROOT"/GameData/000_KSPBurst/Plugins/Unity.*.dll "$RUNNER_TEMP/far-ci/kspburst/" ||
             echo "::warning::no KSPBurst Unity packages: the unit tests that need them fail"
       - uses: actions/upload-artifact@v6
@@ -173,6 +173,6 @@ jobs:
       artifact-path: ci
       prepare: bash .github/scripts/ci.sh prepare
       coverage: >-
-        ci/GameData/FerramAerospaceResearch/Plugins/FerramAerospaceResearch.dll
-        ci/GameData/FerramAerospaceResearch/Plugins/FerramAerospaceResearch.Base.dll
+        ci/GameData/FerramAerospaceResearch-GroundEffect/Plugins/FerramAerospaceResearch.dll
+        ci/GameData/FerramAerospaceResearch-GroundEffect/Plugins/FerramAerospaceResearch.Base.dll
       before: bash .github/scripts/ci.sh unit

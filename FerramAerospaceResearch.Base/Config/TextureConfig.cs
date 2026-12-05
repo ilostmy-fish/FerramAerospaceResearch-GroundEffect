@@ -7,14 +7,14 @@ namespace FerramAerospaceResearch.Config
     {
         [ConfigValue("iconButtonBlizzy")]
         public TextureNode IconButtonBlizzy { get; } =
-            new TextureNode("FerramAerospaceResearch/Textures/icon_button_blizzy");
+            new TextureNode("FerramAerospaceResearch-GroundEffect/Textures/icon_button_blizzy");
 
         [ConfigValue("iconButtonStock")]
         public TextureNode IconButtonStock { get; } =
-            new TextureNode("FerramAerospaceResearch/Textures/icon_button_stock");
+            new TextureNode("FerramAerospaceResearch-GroundEffect/Textures/icon_button_stock");
 
         [ConfigValue("spriteDebugVoxel")]
         public TextureNode SpriteDebugVoxel { get; } =
-            new TextureNode("FerramAerospaceResearch/Textures/sprite_debug_voxel");
+            new TextureNode("FerramAerospaceResearch-GroundEffect/Textures/sprite_debug_voxel");
     }
 }

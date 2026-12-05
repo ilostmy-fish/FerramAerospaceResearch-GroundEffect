@@ -22,8 +22,8 @@ namespace FerramAerospaceResearch.UnitTests
         [Fact]
         public void AResourceNodeConvertsToItsUrl()
         {
-            string url = new TextureNode("FerramAerospaceResearch/Textures/icon", "gamedata");
-            Assert.Equal("FerramAerospaceResearch/Textures/icon", url);
+            string url = new TextureNode("FerramAerospaceResearch-GroundEffect/Textures/icon", "gamedata");
+            Assert.Equal("FerramAerospaceResearch-GroundEffect/Textures/icon", url);
 
             var node = new ShaderNode();
             node.Url.Value = "changed";

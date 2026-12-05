@@ -3,11 +3,9 @@
 obj
 
 *.mdb
-/GameData/FerramAerospaceResearch/Custom*.cfg
-/GameData/FerramAerospaceResearch/FARForceDataUpdate.cfg
-GameData/FerramAerospaceResearch/Plugins/FARLogger_*
-# build output, the postbuild copies it in
-GameData/FerramAerospaceResearch/Plugins/*.dll
+# Generated, reconstructible package; authoritative inputs are in PackageAssets.
+/GameData/FerramAerospaceResearch-GroundEffect/
+/GameData/.far-stage-*/
 Unity/FerramAerospaceResearch/Assets/Plugins/FerramAerospaceResearch.Base.dll
 *.suo
 *.DotSettings

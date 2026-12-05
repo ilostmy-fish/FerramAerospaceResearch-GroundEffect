@@ -16,7 +16,7 @@ namespace FerramAerospaceResearch.UnitTests
     public class ConfigTests : IDisposable
     {
         private static readonly string FarConfigPath =
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../GameData/FerramAerospaceResearch/FARConfig.cfg"));
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../PackageAssets/FerramAerospaceResearch/FARConfig.cfg"));
 
         private static NodeReflection Root => NodeReflection.GetReflection(typeof(FARConfig));
 

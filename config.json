@@ -3,7 +3,8 @@
     "build_props": "Directory.Build.props",
     "variables": {
         "ModName": "FerramAerospaceResearch",
-        "ModDirRelative": "GameData/$(ModName)",
+        "ModDirRelative": "GameData/$(FARPackageFolder)",
+        "SourceModDir": "$(SolutionDir)/PackageAssets/$(ModName)",
         "ModDir": "$(SolutionDir)/$(ModDirRelative)",
         "PluginDir": "$(ModDir)/Plugins",
         "AssetDir": "$(ModDir)/Assets",
@@ -134,8 +135,8 @@
         ],
         "template_files": [
             {
-                "source": "$(ModDir)/FAR.version.in",
-                "destination": "$(ModDir)/FAR.version"
+                "source": "$(SourceModDir)/FAR.version.in",
+                "destination": "$(SourceModDir)/FAR.version"
             }
         ]
     },

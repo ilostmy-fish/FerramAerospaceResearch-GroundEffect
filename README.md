@@ -33,14 +33,18 @@ Source available at: [https://github.com/dkavolis/Ferram-Aerospace-Research](htt
 
 ## Installation
 
-Install by merging the GameData folder in the zip with the GameData folder in your KSP install
+Install by merging the GameData folder in the zip with the GameData folder in your KSP install. Remove or back up an existing `GameData/FerramAerospaceResearch` before installing this fork: both versions retain the same assembly names.
 
 ModuleManager, ModularFlightIntegrator and KSPCommunityFixes (1.36.0 or newer) are REQUIRED for FAR to work properly.  Failing to copy this over will result in strange errors.
 
 ## Building
 
-The plugin DLLs are not in the repository: building `FerramAerospaceResearch.sln` (with the `buildtools` submodule
-checked out) copies them into `GameData/FerramAerospaceResearch/Plugins`. The Unity project needs
+Build `FerramAerospaceResearch-GroundEffect.sln` in Debug, Release or Profiling to compile all three FAR assemblies
+and reconstruct the complete `GameData/FerramAerospaceResearch-GroundEffect` directory from the checked-in
+`PackageAssets/FerramAerospaceResearch` resources and shader bundles. The generated directory is replaced on
+each MSBuild invocation of the main project's Build target; edit the source assets, not the generated copies.
+The fork retains the original FAR assembly, project and configuration identifiers. See
+[GROUND_EFFECT_SETUP.md](GROUND_EFFECT_SETUP.md) for backed-up deployment. The Unity project still needs
 `FerramAerospaceResearch.Base` built in the `Editor` configuration first, which copies it into its `Assets/Plugins`.
 
 ## Legacy wing configs

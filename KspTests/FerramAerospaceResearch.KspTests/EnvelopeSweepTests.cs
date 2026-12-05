@@ -468,7 +468,7 @@ namespace FerramAerospaceResearch.KspTests
             string craft = ship.shipName, pruneCraft = "FAR test prune " + Guid.NewGuid().ToString("N").Substring(0, 6);
             var made = new List<string>();
             SweepOut first = null, second = null, third = null;
-            string dir = Path.Combine(KSPUtil.ApplicationRootPath, "GameData", "FerramAerospaceResearch", "PluginData", "Heatmaps");
+            string dir = Path.Combine(KSPUtil.ApplicationRootPath, "GameData", "FerramAerospaceResearch-GroundEffect", "PluginData", "Heatmaps");
             try
             {
                 yield return OpenWindow("FAREditorModeHeatmaps");

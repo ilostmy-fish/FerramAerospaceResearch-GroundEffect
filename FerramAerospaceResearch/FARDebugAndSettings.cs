@@ -143,7 +143,7 @@ namespace FerramAerospaceResearch
         private static void CreateBlizzyButton()
         {
             FARDebugButtonBlizzy = ToolbarManager.Instance.add("FerramAerospaceResearch", "FARDebugButtonBlizzy");
-            FARDebugButtonBlizzy.TexturePath = "FerramAerospaceResearch/Textures/icon_button_blizzy";
+            FARDebugButtonBlizzy.TexturePath = "FerramAerospaceResearch-GroundEffect/Textures/icon_button_blizzy";
             FARDebugButtonBlizzy.ToolTip = "FAR Debug Options";
             FARDebugButtonBlizzy.OnClick += e => debugMenu = !debugMenu;
         }

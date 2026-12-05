@@ -1,18 +1,31 @@
 <Project>
-  <Target Name="FARPostBuild" AfterTargets="Build" Condition=" '$(PostBuildCommand)' != '' ">
+  <!-- Editor builds still copy Base to the existing Unity project's plugin directory. -->
+  <Target Name="FARPostBuild" AfterTargets="Build" Condition=" '$(PostBuildCommand)' != '' And '$(MSBuildProjectName)' == 'FerramAerospaceResearch.Base' And '$(Configuration)' == 'Editor' ">
+    <MakeDir Directories="$(MSBuildThisFileDirectory)Unity/FerramAerospaceResearch/Assets/Plugins" />
     <Exec Command="$(PostBuildCommand) &quot;$(TargetPath)&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)" />
   </Target>
 
-  <!-- Only with KSP_DIR_INSTALL set (Directory.Build.props.user): replace GameData/FerramAerospaceResearch
-       in that install. FerramAerospaceResearch builds last, after Base and ferramGraph are copied. -->
-  <Target Name="FARInstall" AfterTargets="FARPostBuild" Condition=" '$(KSP_DIR_INSTALL)' != '' And '$(MSBuildProjectName)' == 'FerramAerospaceResearch' And '$(Configuration)' != 'Editor' ">
+  <!-- The main project references Base and ferramGraph. Build the entire
+       package once, after its referenced projects have been built, even
+       when the C# compiler had nothing to recompile. -->
+  <Target Name="FARStagePackage" AfterTargets="Build" Condition=" '$(MSBuildProjectName)' == 'FerramAerospaceResearch' And '$(Configuration)' != 'Editor' And '$(DesignTimeBuild)' != 'true' ">
+    <Exec Command="python &quot;$(MSBuildThisFileDirectory)scripts/stage-package.py&quot; --target-path &quot;$(TargetPath)&quot; --package-folder &quot;$(FARPackageFolder)&quot;" WorkingDirectory="$(MSBuildThisFileDirectory)" />
+  </Target>
+
+  <!-- Retain the optional explicit MSBuild install target. Normal builds
+       leave KSP_DIR_INSTALL empty. The backed-up dev script is preferred,
+       and must handle migration from the legacy folder name. -->
+  <Target Name="FARInstall" AfterTargets="FARStagePackage" Condition=" '$(KSP_DIR_INSTALL)' != '' And '$(MSBuildProjectName)' == 'FerramAerospaceResearch' And '$(Configuration)' != 'Editor' And '$(DesignTimeBuild)' != 'true' ">
     <PropertyGroup>
-      <FARInstallDir>$(KSP_DIR_INSTALL)\GameData\FerramAerospaceResearch</FARInstallDir>
+      <FARInstallDir>$(KSP_DIR_INSTALL)/GameData/$(FARPackageFolder)</FARInstallDir>
     </PropertyGroup>
+    <Error Condition="!Exists('$(KSP_DIR_INSTALL)/GameData')" Text="KSP_DIR_INSTALL does not contain GameData." />
+    <Error Condition="Exists('$(KSP_DIR_INSTALL)/GameData/FerramAerospaceResearch')" Text="Legacy FAR folder exists. Use scripts/ground-effect-dev.ps1 for backed-up migration; never install both copies of FAR." />
     <ItemGroup>
-      <FARModFiles Include="$(MSBuildThisFileDirectory)GameData\FerramAerospaceResearch\**\*" />
+      <FARModFiles Include="$(MSBuildThisFileDirectory)GameData/$(FARPackageFolder)/**/*" />
     </ItemGroup>
+    <Error Condition="'@(FARModFiles)' == ''" Text="The FAR package has not been staged." />
     <RemoveDir Directories="$(FARInstallDir)" />
-    <Copy SourceFiles="@(FARModFiles)" DestinationFiles="@(FARModFiles->'$(FARInstallDir)\%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(FARModFiles)" DestinationFiles="@(FARModFiles->'$(FARInstallDir)/%(RecursiveDir)%(Filename)%(Extension)')" />
   </Target>
 </Project>

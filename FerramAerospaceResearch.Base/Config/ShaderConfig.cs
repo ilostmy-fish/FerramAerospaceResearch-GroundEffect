@@ -6,15 +6,15 @@ namespace FerramAerospaceResearch.Config
     public class ShaderConfig
     {
         [ConfigValue("bundleLinux")]
-        public Observable<string> BundleLinux { get; } = new("FerramAerospaceResearch/Assets/farshaders_linux.far",
+        public Observable<string> BundleLinux { get; } = new("FerramAerospaceResearch-GroundEffect/Assets/farshaders_linux.far",
                                                              PathUtil.CombineDelegate(PathUtil.ParentDir));
 
         [ConfigValue("bundleWindows")]
-        public Observable<string> BundleWindows { get; } = new("FerramAerospaceResearch/Assets/farshaders_windows.far",
+        public Observable<string> BundleWindows { get; } = new("FerramAerospaceResearch-GroundEffect/Assets/farshaders_windows.far",
                                                                PathUtil.CombineDelegate(PathUtil.ParentDir));
 
         [ConfigValue("bundleMac")]
-        public Observable<string> BundleMac { get; } = new("FerramAerospaceResearch/Assets/farshaders_macosx.far",
+        public Observable<string> BundleMac { get; } = new("FerramAerospaceResearch-GroundEffect/Assets/farshaders_macosx.far",
                                                            PathUtil.CombineDelegate(PathUtil.ParentDir));
 
         [ConfigValue("debugVoxel")]

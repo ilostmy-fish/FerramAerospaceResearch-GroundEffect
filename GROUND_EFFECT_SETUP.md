@@ -1,15 +1,15 @@
 ﻿# Ground-effect fork setup
 
-Branch: `master`, recreated from upstream commit `8c4ed896` on the FAR v0.17 Maxwell line. The ground-effect changes are local until committed and pushed. Solution: `FerramAerospaceResearch.sln` in Rider; it already contains FerramAerospaceResearch, FerramAerospaceResearch.Base and ferramGraph.
+Branch: `master`, recreated from upstream commit `8c4ed896` on the FAR v0.17 Maxwell line. The ground-effect changes are local until committed and pushed. Solution: `FerramAerospaceResearch-GroundEffect.sln` in Rider; it already contains FerramAerospaceResearch, FerramAerospaceResearch.Base and ferramGraph.
 
-Use `C:\KSP\Kerbal Space Program (far-ge)` for build references, explicit deployment, and in-game tests. The ignored local `Directory.Build.props.user` sets `KSP_DIR_BUILD` to that path. Keep `KSP_DIR_INSTALL` blank because the upstream automatic install target removes the destination FAR game directory. Ordinary builds stage compiled DLLs in this repository's `GameData/FerramAerospaceResearch`.
+Use `C:\KSP\Kerbal Space Program (far-ge)` for build references, explicit deployment, and in-game tests. The ignored local `Directory.Build.props.user` sets `KSP_DIR_BUILD` to that path. Keep `KSP_DIR_INSTALL` blank because the upstream automatic install target removes the destination FAR game directory. Ordinary Debug/Release/Profiling builds reconstruct this repository's generated `GameData/FerramAerospaceResearch-GroundEffect` package from `PackageAssets/FerramAerospaceResearch` plus the three compiled assemblies and current Unity shader bundles. No installed copy of FAR is needed. The assembly names, project names, configuration nodes, and shader identifiers remain unchanged. Edit static resources in `PackageAssets`, not the generated package.
 
-The Rider run configurations are `FAR-GE - Build Debug`, `FAR-GE - Release and Unit Tests`, and `FAR-GE - Deploy to far-ge`. The deploy configuration targets the dedicated game and backs up its existing FAR folder and legacy FARGE2.dll if present.
+The Rider run configurations are `Build Debug`, `Release and Unit Tests`, `Build & Deploy to (far-ge)`, and `Build, Deploy & Launch (far-ge)`. Deployment targets only the dedicated game and backs up both the old-name and new-name FAR directories, as well as legacy FARGE2.dll if present and explicitly requested, before copying the complete package. Do not keep both FAR versions installed.
 
 Terminal equivalents:
 
 ```powershell
-dotnet build .\FerramAerospaceResearch.sln -c Debug --nologo
+dotnet build .\FerramAerospaceResearch-GroundEffect.sln -c Debug --nologo
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\ground-effect-dev.ps1 -Configuration Release -UnitTests
 # Explicit opt-in, only when KSP is closed:
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\ground-effect-dev.ps1 -Configuration Release -Deploy -DisableLegacyFarge

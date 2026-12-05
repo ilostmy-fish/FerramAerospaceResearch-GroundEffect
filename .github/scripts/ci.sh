@@ -2,7 +2,7 @@
 # FAR's steps in KspTest's in-game workflow (tests.yml, and testing.yml through KspTest's test-release.yml:
 # chambem42/KspTest/.github/workflows/ingame.yml), run in the repository with the game set up (KSPTEST_GAME,
 # KSPTEST_WORK) and the build job's artifact in ci/. A test release's tests have its merge checked out already:
-#   ci.sh prepare   the tests' FAR the build job's (FarGameData: ci/GameData/FerramAerospaceResearch, which the coverage
+#   ci.sh prepare   the tests' FAR the build job's (FarGameData: ci/GameData/FerramAerospaceResearch-GroundEffect, which the coverage
 #                   leg instruments in place) and KspTest this repository's submodule (KSPTEST_ROOT: the harness FAR's
 #                   tests are written against, not the actions' own copy)
 #   ci.sh unit      the unit tests (.NET Framework 4.8: Windows), against the game's own assemblies (all of them run, as
@@ -16,14 +16,14 @@ win() { if command -v cygpath > /dev/null; then cygpath -m "$1"; else echo "$1";
 
 prepare() {
   {
-    echo "FarGameData=$(win "$PWD/ci/GameData/FerramAerospaceResearch")"
+    echo "FarGameData=$(win "$PWD/ci/GameData/FerramAerospaceResearch-GroundEffect")"
     echo "KSPTEST_ROOT=$(win "$PWD/KspTests/KspTest")"
   } >> "$GITHUB_ENV"
 }
 
 unit() {
   local k="$KSPTEST_WORK/unit-ksp" u=KspTests/FerramAerospaceResearch.UnitTests/bin/Debug/net48
-  local far="$PWD/ci/GameData/FerramAerospaceResearch/Plugins" status=0
+  local far="$PWD/ci/GameData/FerramAerospaceResearch-GroundEffect/Plugins" status=0
   mkdir -p "$k/KSP_x64_Data" "$k/GameData/000_KSPBurst/Plugins"
   cp -r "$KSPTEST_GAME/KSP_x64_Data/Managed" "$k/KSP_x64_Data/"
   cp ci/kspburst/Unity.*.dll "$k/GameData/000_KSPBurst/Plugins/"

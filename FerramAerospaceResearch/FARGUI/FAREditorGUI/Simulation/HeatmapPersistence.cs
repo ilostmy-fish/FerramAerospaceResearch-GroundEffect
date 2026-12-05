@@ -51,7 +51,7 @@ namespace FerramAerospaceResearch.FARGUI.FAREditorGUI.Simulation
             get
             {
                 return Path.Combine(KSPUtil.ApplicationRootPath,
-                                    "GameData", "FerramAerospaceResearch", "PluginData", "Heatmaps");
+                                    "GameData", "FerramAerospaceResearch-GroundEffect", "PluginData", "Heatmaps");
             }
         }
 

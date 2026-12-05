@@ -2,6 +2,7 @@
   <!-- buildtools reads the variables in this file, keep MSBuild-only properties in Common.props -->
   <PropertyGroup>
     <KSP_DATA_DIRNAME>KSP_x64_Data</KSP_DATA_DIRNAME>
+    <FARPackageFolder>FerramAerospaceResearch-GroundEffect</FARPackageFolder>
     <UNITY_EDITOR_MANAGED_DIR>C:\Program Files\Unity\Hub\Editor\2019.4.18f1\Editor\Data\Managed\UnityEngine</UNITY_EDITOR_MANAGED_DIR>
     <PostBuildCommand>python -m buildtools postbuild --dump-events -f config.json -c "$(Configuration)" -t</PostBuildCommand>
   </PropertyGroup>
