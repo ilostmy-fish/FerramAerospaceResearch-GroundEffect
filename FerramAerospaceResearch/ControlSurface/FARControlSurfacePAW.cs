@@ -6,7 +6,8 @@ using UnityEngine;
 namespace FerramAerospaceResearch
 {
     /// <summary>
-    /// The same six native KSP PAW controls for FAR and stock-derived movable surfaces.
+    /// The same six native KSP control/deploy fields for FAR and stock-derived movable surfaces.
+    /// FAR wings also retain their original editor-only mass settings.
     /// Degrees are persistent: reducing authority permanently clamps the individual axes.
     /// The aerodynamic backend remains the one supplied by the part's configuration.
     /// </summary>
@@ -44,6 +45,9 @@ namespace FerramAerospaceResearch
         private List<ModuleControlSurface> stockSurfaces;
         private float maximumAuthority = 40;
         private float maximumDeploy = 85;
+        private bool oneWayDeployment;
+        internal float MaximumAuthority => maximumAuthority;
+        internal float MaximumDeployment => maximumDeploy;
         private bool applying;
         private bool ready;
         internal bool IsReady => ready;
@@ -67,7 +71,7 @@ namespace FerramAerospaceResearch
         {
             "pitchaxis", "yawaxis", "rollaxis", "maxdeflect", "maxdeflectFlap", "isFlap", "isSpoiler",
             "flapDeflectionLevel", "pitchaxisDueToAoA", "brakeRudder", "isDynamicDeflection",
-            "dynamicControlStartSpeed", "exponent", "minControl", "curWingMass", "massMultiplier", "isShielded", "stall"
+            "dynamicControlStartSpeed", "exponent", "minControl", "isShielded", "stall"
         };
 
         public override void OnStartFinished(StartState state)
@@ -105,12 +109,22 @@ namespace FerramAerospaceResearch
                 foreach (ModuleControlSurface surface in stockSurfaces)
                 {
                     float travel = Math.Abs(surface.ctrlSurfaceRange);
-                    bool airbrake = surface is ModuleAeroSurface;
-                    BaseField authority = surface.Fields[airbrake ? "aeroAuthorityLimiterUI" : "authorityLimiterUI"];
+                    if (surface is ModuleAeroSurface airbrake)
+                    {
+                        // Stock initializes the active scene's authority slider only:
+                        // its uninitialized editor counterpart may still advertise 100.
+                        // Use the part's nominal physical travel in BOTH scenes.
+                        oneWayDeployment = true;
+                        maximumAuthority = Math.Min(maximumAuthority, travel);
+                        maximumDeploy = Math.Min(maximumDeploy,
+                            AirbrakeDeploymentLimit(travel, airbrake.aeroDeployAngleLimits.y));
+                        continue;
+                    }
+
+                    BaseField authority = surface.Fields["authorityLimiterUI"];
                     float nativeLimit = authority.uiControlEditor is UI_FloatRange range && range.maxValue > 0
                         ? range.maxValue : travel;
-                    Vector2 limits = airbrake
-                        ? ((ModuleAeroSurface)surface).aeroDeployAngleLimits : surface.deployAngleLimits;
+                    Vector2 limits = surface.deployAngleLimits;
                     float nativeDeploy = Math.Max(Math.Abs(limits.x), Math.Abs(limits.y));
                     maximumAuthority = Math.Min(maximumAuthority, Math.Min(nativeLimit, travel * 1.5f));
                     maximumDeploy = Math.Min(maximumDeploy,
@@ -158,7 +172,7 @@ namespace FerramAerospaceResearch
                 deploy = true;
 
             SetRange(nameof(authorityLimiter), 0, maximumAuthority, maximumAuthority > 0);
-            SetRange(nameof(deployAngle), -maximumDeploy, maximumDeploy, maximumDeploy > 0);
+            SetRange(nameof(deployAngle), oneWayDeployment ? 0 : -maximumDeploy, maximumDeploy, maximumDeploy > 0);
             foreach (string fieldName in fieldNames)
             {
                 BaseField field = Fields[fieldName];
@@ -231,14 +245,26 @@ namespace FerramAerospaceResearch
         {
             if (!(control is UI_FloatRange range))
                 return;
-            range.minValue = min == max ? -0.5f : min;
+            range.minValue = min;
             range.maxValue = min == max ? 0.5f : max;
             range.stepIncrement = 0.5f;
             range.controlEnabled = enabled;
         }
 
-        internal static float ClampAxis(float angle, float authority) =>
-            Math.Max(-authority, Math.Min(authority, angle));
+        internal static float ClampAxis(float angle, float authority, bool oneWay = false) =>
+            Math.Max(oneWay ? 0 : -authority, Math.Min(authority, angle));
+
+        // A missing/zero stock deploy bound means the part's nominal travel.
+        // A positive authored bound may restrict that travel further, never extend it.
+        internal static float AirbrakeDeploymentLimit(float travel, float configuredUpper) =>
+            configuredUpper > 0 && !float.IsInfinity(configuredUpper) ? Math.Min(travel, configuredUpper) : travel;
+
+        internal static float ClampDeployment(float angle, float maximum, bool oneWay) =>
+            ClampAxis(angle, maximum, oneWay);
+
+        // Local rotation direction is part-authored, not a user-selectable negative deployment.
+        internal static float ClampAirbrakeTravel(float angle, float travel, bool inverted) =>
+            inverted ? Math.Max(-travel, Math.Min(0, angle)) : Math.Max(0, Math.Min(travel, angle));
 
         internal static float ToPercent(float angle, float authority) =>
             authority > 0 ? 100 * ClampAxis(angle, authority) / authority : 0;
@@ -254,14 +280,17 @@ namespace FerramAerospaceResearch
             try
             {
                 authorityLimiter = Math.Max(0, Math.Min(maximumAuthority, authorityLimiter));
-                pitch = ClampAxis(pitch, authorityLimiter);
-                yaw = ClampAxis(yaw, authorityLimiter);
-                roll = ClampAxis(roll, authorityLimiter);
-                deployAngle = ClampAxis(deployAngle, maximumDeploy);
+                // Airbrakes have only one usable direction; saved negative
+                // axis settings from earlier PAW versions become zero.
+                pitch = ClampAxis(pitch, authorityLimiter, oneWayDeployment);
+                yaw = ClampAxis(yaw, authorityLimiter, oneWayDeployment);
+                roll = ClampAxis(roll, authorityLimiter, oneWayDeployment);
+                deployAngle = ClampDeployment(deployAngle, maximumDeploy, oneWayDeployment);
 
-                SetRange(nameof(pitch), -authorityLimiter, authorityLimiter, authorityLimiter > 0);
-                SetRange(nameof(yaw), -authorityLimiter, authorityLimiter, authorityLimiter > 0);
-                SetRange(nameof(roll), -authorityLimiter, authorityLimiter, authorityLimiter > 0);
+                float minimumAxis = oneWayDeployment ? 0 : -authorityLimiter;
+                SetRange(nameof(pitch), minimumAxis, authorityLimiter, authorityLimiter > 0);
+                SetRange(nameof(yaw), minimumAxis, authorityLimiter, authorityLimiter > 0);
+                SetRange(nameof(roll), minimumAxis, authorityLimiter, authorityLimiter > 0);
 
                 bool deploymentChanged = force || appliedDeploy != deploy || appliedDeployAngle != deployAngle;
                 foreach (FARControllableSurface surface in farSurfaces)

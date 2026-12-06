@@ -257,6 +257,14 @@ namespace FerramAerospaceResearch.KspTests
             var deflection = typeof(ModuleControlSurface).GetField("deflection",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
             Assert.NotNull(deflection, "native stock surface deflection");
+            float Extension() => (float)deflection.GetValue(stockSurface) * (stockSurface.brakeDeployInvert ? -1 : 1);
+            ControlSurfacePawTests.CheckAirbrakeRanges(stock, stockSurface);
+            void Set(FARControlSurfacePAW paw, string name, float value)
+            {
+                BaseField field = paw.Fields[name];
+                field.SetValue(value, paw);
+                field.uiControlFlight.onFieldChanged(field, 0f);
+            }
             Assert.True(all.All(p => p.IsReady &&
                 (p.Actions[nameof(FARControlSurfacePAW.ToggleDeploy)].actionGroup & KSPActionGroup.Brakes) != 0),
                 "all surfaces are bound to Brakes");
@@ -266,12 +274,11 @@ namespace FerramAerospaceResearch.KspTests
                 Ctrl.Attach();
                 Ctrl.Set(pitch: 0, yaw: 0, roll: 0);
                 Ctrl.Brakes(false);
-                foreach (FARControlSurfacePAW paw in new[] { far, stock })
-                {
-                    paw.deployAngle = -10;
-                    var field = paw.Fields[nameof(FARControlSurfacePAW.deployAngle)];
-                    field.uiControlFlight.onFieldChanged(field, 0f);
-                }
+                Set(far, "deployAngle", -10);
+                Set(stock, "deployAngle", -10);
+                Assert.Near(0, stock.deployAngle, 1e-5, "negative brake deploy setting is rejected in flight");
+                Set(stock, "deployAngle", 30);
+                Set(stock, "authorityLimiter", 20);
                 Assert.True(!farSurface.Events["DeflectMore"].active && !farSurface.Events["DeflectLess"].active,
                     "legacy flap buttons are removed");
 
@@ -280,7 +287,16 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Wait.Seconds(5);
                 Assert.True(all.All(p => p.deploy), "brakes extend all surfaces");
                 Assert.Near(10, Math.Abs(farSurface.ControlDeflection), 0.6, "FAR signed deployment");
-                Assert.Near(10, Math.Abs((float)deflection.GetValue(stockSurface)), 0.6, "stock signed deployment");
+                Assert.Near(30, Extension(), 0.6, "stock positive deployment");
+                Set(stock, "authorityLimiter", 5);
+                yield return Wait.Seconds(2);
+                Assert.Near(30, Extension(), 0.6, "airbrake deployment independent of authority in flight");
+                Set(stock, "authorityLimiter", 0);
+                Set(stock, "deployAngle", stock.MaximumDeployment);
+                yield return Wait.Seconds(5);
+                Assert.Near(stock.MaximumDeployment, Extension(), 0.6, "full deployment even with zero control authority");
+                Set(stock, "deployAngle", 30);
+                yield return Wait.Seconds(3);
                 foreach (FARControlSurfacePAW paw in all.Where(p => p.deployAngle == 0))
                 {
                     var surface = paw.part.FindModuleImplementing<FARControllableSurface>();
@@ -291,7 +307,36 @@ namespace FerramAerospaceResearch.KspTests
                 yield return Wait.Seconds(5);
                 Assert.True(all.All(p => !p.deploy), "releasing brakes retracts all surfaces");
                 Assert.Near(0, farSurface.ControlDeflection, 0.6, "FAR retraction");
-                Assert.Near(0, (float)deflection.GetValue(stockSurface), 0.6, "stock retraction");
+                Assert.Near(0, Extension(), 0.6, "stock retraction");
+
+                ctx.Step("one-way airbrake control mixing");
+                Set(stock, "authorityLimiter", stock.MaximumAuthority);
+                Set(stock, "pitch", stock.MaximumAuthority);
+                Set(stock, "yaw", 0);
+                Set(stock, "roll", 0);
+                Ctrl.Set(pitch: 1, yaw: 0, roll: 0);
+                yield return Wait.Seconds(5);
+                float positive = Extension();
+                Ctrl.Set(pitch: -1, yaw: 0, roll: 0);
+                yield return Wait.Seconds(5);
+                float negative = Extension();
+                Assert.InRange(-0.6, stock.MaximumAuthority + 0.6, positive, "positive stick cannot open backwards");
+                Assert.InRange(-0.6, stock.MaximumAuthority + 0.6, negative, "negative stick cannot open backwards");
+                ctx.Record("airbrake-stick", $"+pitch {positive:F2} degrees, -pitch {negative:F2} degrees");
+                // Negative axis gains are disallowed, including values supplied
+                // through a field setter or loaded from an old craft.
+                foreach (string axis in new[] { "pitch", "yaw", "roll" })
+                {
+                    Set(stock, axis, -stock.MaximumAuthority);
+                    Assert.Near(0, stock.Fields[axis].GetValue<float>(stock), 1e-5, "negative " + axis + " rejected in flight");
+                }
+                Assert.True(stockSurface.ignorePitch && stockSurface.ignoreYaw && stockSurface.ignoreRoll,
+                    "zero axes disabled in flight backend");
+                Ctrl.Set(pitch: 1, yaw: 1, roll: 1);
+                yield return Wait.Seconds(5);
+                Assert.Near(0, Extension(), 0.6, "clamped negative inputs cannot deploy the airbrake");
+                Ctrl.Set(pitch: 0, yaw: 0, roll: 0);
+                yield return Wait.Seconds(4);
 
                 ctx.Step("existing spoiler API drives unified deployment");
                 FARAPI.VesselSetSpoilers(v, true);

@@ -71,15 +71,16 @@ namespace ferram4
         [KSPField(isPersistant = false, guiActive = false, guiActiveEditor = false)]
         public float wingBaseMassMultiplier = 1f;
 
-        [KSPField(isPersistant = false, guiActive = false, guiActiveEditor = true)]
+        [KSPField(guiName = "FARWingMassStrength", isPersistant = true, guiActiveEditor = true, guiActive = false),
+         UI_FloatRange(maxValue = 4.0f, minValue = 0.05f, scene = UI_Scene.Editor, stepIncrement = 0.05f)]
+        public float massMultiplier = 1.0f;
+
+        [KSPField(guiName = "FARWingCurrentMass", guiUnits = " t", guiFormat = "0.###",
+                  isPersistant = false, guiActive = false, guiActiveEditor = true)]
         public float curWingMass = 1;
 
         private float desiredMass;
         private float baseMass;
-
-        [KSPField(guiName = "FARWingMassStrength", isPersistant = true, guiActiveEditor = true, guiActive = false),
-         UI_FloatRange(maxValue = 4.0f, minValue = 0.05f, scene = UI_Scene.Editor, stepIncrement = 0.05f)]
-        public float massMultiplier = 1.0f;
 
         public float oldMassMultiplier = -1f;
 
@@ -179,9 +180,10 @@ namespace ferram4
             get { return (massOverride > float.MinValue) ? massOverride : null; }
             set
             {
-                Fields[nameof(curWingMass)].guiActiveEditor = value is not null && !(this is FARControllableSurface);
-                Fields[nameof(massMultiplier)].guiActiveEditor = value is not null && !(this is FARControllableSurface);
                 massOverride = value ?? float.MinValue;
+                bool adjustable = !MassOverride.HasValue;
+                Fields[nameof(curWingMass)].guiActiveEditor = adjustable;
+                Fields[nameof(massMultiplier)].guiActiveEditor = adjustable;
             }
         }
 
