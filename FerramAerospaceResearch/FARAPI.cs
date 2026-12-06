@@ -268,9 +268,11 @@ namespace FerramAerospaceResearch
         {
             foreach (Part p in v.parts)
             {
-                if (!(p.FindModuleImplementingFast<FARControllableSurface>() is FARControllableSurface surface))
-                    continue;
-                surface.brake = spoilerActive;
+                FARControlSurfacePAW paw = p.FindModuleImplementingFast<FARControlSurfacePAW>();
+                if (paw != null && paw.IsReady)
+                    paw.SetDeployment(spoilerActive);
+                if (p.FindModuleImplementingFast<FARControllableSurface>() is FARControllableSurface surface)
+                    surface.brake = spoilerActive;
             }
         }
 
@@ -283,10 +285,12 @@ namespace FerramAerospaceResearch
         {
             foreach (Part p in v.parts)
             {
-                if (!(p.FindModuleImplementingFast<FARControllableSurface>() is FARControllableSurface surface))
-                    continue;
-                if (surface.isSpoiler)
-                    return surface.brake;
+                FARControlSurfacePAW paw = p.FindModuleImplementingFast<FARControlSurfacePAW>();
+                if (paw != null && paw.IsReady && paw.deploy && paw.deployAngle != 0)
+                    return true;
+                if (p.FindModuleImplementingFast<FARControllableSurface>() is FARControllableSurface surface &&
+                    surface.isSpoiler && surface.brake)
+                    return true;
             }
 
             return false;

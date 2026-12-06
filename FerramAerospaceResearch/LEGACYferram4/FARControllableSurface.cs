@@ -74,153 +74,29 @@ namespace ferram4
 
         //        protected int MovableSectionFlip = 1;
 
-        private bool prevStdCtrl = true;
+        // Legacy persisted configuration and public API fields. The unified PAW is
+        // the only player-facing configuration; keeping these names preserves old
+        // craft/config loading and third-party API calls.
+        [KSPField(isPersistant = true)] public float pitchaxis = 100.0f;
+        [KSPField(isPersistant = true)] public float yawaxis = 100.0f;
+        [KSPField(isPersistant = true)] public float rollaxis = 100.0f;
+        [KSPField(isPersistant = true)] public float pitchaxisDueToAoA;
+        [KSPField(isPersistant = true)] public float brakeRudder;
+        [KSPField(isPersistant = true)] public float maxdeflect = 15;
+        [KSPField(isPersistant = true)] public bool isFlap;
+        [KSPField(isPersistant = true)] public bool isSpoiler;
+        [KSPField(isPersistant = true)] public int flapDeflectionLevel = 2;
+        [KSPField(isPersistant = true)] public float maxdeflectFlap = 15;
+        [KSPField(isPersistant = true)] public bool isDynamicDeflection;
+        [KSPField(isPersistant = true)] public float dynamicControlStartSpeed = 200.0f;
+        [KSPField(isPersistant = true)] public float exponent = 2f;
+        [KSPField(isPersistant = true)] public float minControl = 0.1f;
 
-        [KSPField(guiName = "FARCtrlSurfPitch", isPersistant = true, guiActiveEditor = false, guiActive = false),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 100.0f,
-                       minValue = -100f,
-                       scene = UI_Scene.All,
-                       stepIncrement = 5f)]
-        public float pitchaxis = 100.0f;
-
-        [KSPField(guiName = "FARCtrlSurfYaw", isPersistant = true, guiActiveEditor = false, guiActive = false),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 100.0f,
-                       minValue = -100f,
-                       scene = UI_Scene.All,
-                       stepIncrement = 5f)]
-        public float yawaxis = 100.0f;
-
-        [KSPField(guiName = "FARCtrlSurfRoll", isPersistant = true, guiActiveEditor = false, guiActive = false),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 100.0f,
-                       minValue = -100f,
-                       scene = UI_Scene.All,
-                       stepIncrement = 5f)]
-        public float rollaxis = 100.0f;
-
-        [KSPField(guiName = "FARCtrlSurfAoA", isPersistant = true, guiActiveEditor = false, guiActive = false),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 200.0f,
-                       minValue = -200f,
-                       scene = UI_Scene.All,
-                       stepIncrement = 5f)]
-        public float pitchaxisDueToAoA;
-
-        [KSPField(guiName = "FARCtrlSurfBrakeRudder", isPersistant = true, guiActiveEditor = false, guiActive = false),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 100.0f,
-                       minValue = -100f,
-                       scene = UI_Scene.All,
-                       stepIncrement = 5f)]
-        public float brakeRudder;
-
-        [KSPField(guiName = "FARCtrlSurfCtrlDeflect", guiActiveEditor = false, isPersistant = true),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 40,
-                       minValue = -40,
-                       scene = UI_Scene.All,
-                       stepIncrement = 0.5f)]
-        public float maxdeflect = 15;
-
-        // ReSharper disable once ConvertToConstant.Local
-        // ReSharper disable once FieldCanBeMadeReadOnly.Local
-        [KSPField(guiName = "FARCtrlSurfFlapSpoiler", guiActiveEditor = true, guiActive = true),
-         UI_Toggle(affectSymCounterparts = UI_Scene.All,
-                   scene = UI_Scene.All,
-                   disabledText = "FARCtrlSurfStdText",
-                   enabledText = "FARCtrlSurfStdText")]
-        private bool showFlpCtrl = false;
-
-        // ReSharper disable once FieldCanBeMadeReadOnly.Local
-        // ReSharper disable once ConvertToConstant.Local
-        [KSPField(guiName = "FARCtrlSurfStdTitle", guiActiveEditor = true, guiActive = true),
-         UI_Toggle(affectSymCounterparts = UI_Scene.All,
-                   scene = UI_Scene.All,
-                   disabledText = "FARCtrlSurfStdText",
-                   enabledText = "FARCtrlSurfStdText")]
-        private bool showStdCtrl = false;
-
-        private bool prevFlpCtrl = true;
-
-        [KSPField(guiName = "FARCtrlSurfFlap", isPersistant = true, guiActiveEditor = false, guiActive = false),
-         UI_Toggle(affectSymCounterparts = UI_Scene.All,
-                   enabledText = "FARCtrlSurfFlapActive",
-                   scene = UI_Scene.All,
-                   disabledText = "FARCtrlSurfFlapInActive")]
-        public bool isFlap;
-
-        private bool prevIsFlap;
-
-        [KSPField(guiName = "FARCtrlSurfSpoiler", isPersistant = true, guiActiveEditor = false, guiActive = false),
-         UI_Toggle(affectSymCounterparts = UI_Scene.All,
-                   enabledText = "FARCtrlSurfFlapActive",
-                   scene = UI_Scene.All,
-                   disabledText = "FARCtrlSurfFlapInActive")]
-        public bool isSpoiler;
-
-        private bool prevIsSpoiler;
-
-        [KSPField(isPersistant = true, guiName = "FARCtrlSurfFlapSetting")]
-        public int flapDeflectionLevel = 2;
-
-        [KSPField(guiName = "FARCtrlSurfFlapDeflect", guiActiveEditor = false, isPersistant = true),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 85,
-                       minValue = -85,
-                       scene = UI_Scene.All,
-                       stepIncrement = 0.5f)]
-        public float maxdeflectFlap = 15;
-
-        [KSPField(guiName = "FARCtrlShowDynamicDeflection", guiActiveEditor = true, guiActive = true),
-         UI_Toggle(affectSymCounterparts = UI_Scene.All,
-                   scene = UI_Scene.All,
-                   disabledText = "FARCtrlSurfStdText",
-                   enabledText = "FARCtrlSurfStdText")]
-        private bool showDynamicDeflection = false;
-
-        [KSPField(guiName = "FARCtrlDynamicDeflection",
-                  isPersistant = true,
-                  guiActiveEditor = false,
-                  guiActive = false),
-         UI_Toggle(affectSymCounterparts = UI_Scene.All,
-                   enabledText = "FARCtrlSurfFlapActive",
-                   scene = UI_Scene.All,
-                   disabledText = "FARCtrlSurfFlapInActive")]
-        public bool isDynamicDeflection = false;
-
-        public bool isPrevDynamicDeflection = true;
-
-        [KSPField(guiName = "FARCtrlDynamicStartSpeed",
-                  isPersistant = true,
-                  guiActiveEditor = false,
-                  guiActive = false),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 1000.0f,
-                       minValue = 0f,
-                       scene = UI_Scene.All,
-                       stepIncrement = 10f)]
-        public float dynamicControlStartSpeed = 200.0f;
-
-        [KSPField(guiName = "FARCtrlDynamicExponent", isPersistant = true, guiActiveEditor = false, guiActive = false),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 4.0f,
-                       minValue = 0.0f,
-                       scene = UI_Scene.All,
-                       stepIncrement = 0.1f)]
-        public float exponent = 2f;
-
-        [KSPField(guiName = "FARCtrlDynamicMinControl",
-                  isPersistant = true,
-                  guiActiveEditor = false,
-                  guiActive = false),
-         UI_FloatRange(affectSymCounterparts = UI_Scene.All,
-                       maxValue = 1f,
-                       minValue = 0f,
-                       scene = UI_Scene.All,
-                       stepIncrement = 0.05f)]
-        public float minControl = 0.1f;
+        // Runtime state supplied by FARControlSurfacePAW. Legacy flap/spoiler
+        // data is migrated to it by that module after loading the part.
+        internal bool UnifiedDeployEnabled;
+        internal float UnifiedDeployAngle;
+        internal bool UnifiedDeployed;
 
         // Per-call control-surface state, thread-local so the parallel heatmap sweep can
         // evaluate independent cells against the same surface concurrently. The wing math
@@ -580,70 +456,6 @@ namespace ferram4
             }
         }
 
-        private void CheckFieldVisibility()
-        {
-            if (showStdCtrl != prevStdCtrl)
-            {
-                Fields["pitchaxis"].guiActiveEditor = showStdCtrl;
-                Fields["yawaxis"].guiActiveEditor = showStdCtrl;
-                Fields["rollaxis"].guiActiveEditor = showStdCtrl;
-                Fields["pitchaxisDueToAoA"].guiActiveEditor = showStdCtrl;
-                Fields["brakeRudder"].guiActiveEditor = showStdCtrl;
-                Fields["maxdeflect"].guiActiveEditor = showStdCtrl;
-
-                Fields["pitchaxis"].guiActive = showStdCtrl;
-                Fields["yawaxis"].guiActive = showStdCtrl;
-                Fields["rollaxis"].guiActive = showStdCtrl;
-                Fields["pitchaxisDueToAoA"].guiActive = showStdCtrl;
-                Fields["brakeRudder"].guiActive = showStdCtrl;
-                Fields["maxdeflect"].guiActive = showStdCtrl;
-                prevStdCtrl = showStdCtrl;
-            }
-
-            if (showDynamicDeflection != isPrevDynamicDeflection)
-            {
-                Fields["dynamicControlStartSpeed"].guiActiveEditor = showDynamicDeflection;
-                Fields["exponent"].guiActiveEditor = showDynamicDeflection;
-                Fields["minControl"].guiActiveEditor = showDynamicDeflection;
-                Fields["isDynamicDeflection"].guiActiveEditor = showDynamicDeflection;
-
-                Fields["dynamicControlStartSpeed"].guiActive = showDynamicDeflection;
-                Fields["exponent"].guiActive = showDynamicDeflection;
-                Fields["minControl"].guiActive = showDynamicDeflection;
-                Fields["isDynamicDeflection"].guiActive = showDynamicDeflection;
-                isPrevDynamicDeflection = showDynamicDeflection;
-            }
-
-            if (showFlpCtrl != prevFlpCtrl)
-            {
-                Fields["isFlap"].guiActiveEditor = showFlpCtrl;
-                Fields["isSpoiler"].guiActiveEditor = showFlpCtrl;
-                Fields["maxdeflectFlap"].guiActiveEditor = showFlpCtrl;
-
-                Fields["isFlap"].guiActive = showFlpCtrl;
-                Fields["isSpoiler"].guiActive = showFlpCtrl;
-                Fields["maxdeflectFlap"].guiActive = showFlpCtrl;
-                prevFlpCtrl = showFlpCtrl;
-            }
-
-            if (isFlap != prevIsFlap)
-            {
-                prevIsFlap = isFlap;
-                isSpoiler = false;
-                prevIsSpoiler = false;
-                UpdateEvents();
-            }
-
-            // ReSharper disable once InvertIf
-            if (isSpoiler != prevIsSpoiler)
-            {
-                prevIsSpoiler = isSpoiler;
-                isFlap = false;
-                prevIsFlap = false;
-                UpdateEvents();
-            }
-        }
-
         public void SetDeflection(int newstate)
         {
             flapDeflectionLevel = Math.Max(0, Math.Min(3, newstate));
@@ -652,9 +464,9 @@ namespace ferram4
 
         public void UpdateEvents()
         {
-            Fields["flapDeflectionLevel"].guiActive = isFlap;
-            Events["DeflectMore"].active = isFlap && flapDeflectionLevel < 3;
-            Events["DeflectLess"].active = isFlap && flapDeflectionLevel > 0;
+            // Legacy API remains callable, but there are no flap-step PAW events.
+            Events["DeflectMore"].active = false;
+            Events["DeflectLess"].active = false;
             if (!isFlap)
                 flapDeflectionLevel = 0;
         }
@@ -667,8 +479,6 @@ namespace ferram4
 
             OnVesselPartsChange += CalculateSurfaceFunctions;
             UpdateEvents();
-            prevIsFlap = isFlap;
-            prevIsSpoiler = isSpoiler;
             if (!isFlap)
                 flapDeflectionLevel = 0;
 
@@ -766,23 +576,25 @@ namespace ferram4
                     UpdateMovableSection();
                 }
 
-                bool process = part.isControllable || justStarted && isFlap;
+                bool process = part.isControllable || justStarted && (isFlap || UnifiedDeployed);
 
                 if (movableSection is not null && process && part.Rigidbody)
                 {
                     // Set member vars for desired AoA
                     if (isSpoiler)
                         AoAOffsetFromSpoilerDeflection();
-                    else
+                    else if (isFlap)
                         AoAOffsetFromFlapDeflection();
+                    else if (UnifiedDeployEnabled)
+                        AoAdesiredFlap = UnifiedDeploymentDeflection(UnifiedDeployed);
+                    else
+                        AoAdesiredFlap = 0;
                     AoAOffsetFromControl();
                     //DaMichel: put deflection change here so that AoAOffsetFromControlInput does only the thing which the name suggests
                     ChangeDeflection();
                     DeflectionAnimation();
                 }
             }
-
-            CheckFieldVisibility();
 
             base.FixedUpdate();
             justStarted = false;
@@ -869,7 +681,7 @@ namespace ferram4
 
             CoM /= mass;
 
-            if (HighLogic.LoadedSceneIsEditor && (isFlap || isSpoiler))
+            if (HighLogic.LoadedSceneIsEditor && (isFlap || isSpoiler || UnifiedDeployEnabled))
                 SetControlStateEditor(CoM, part.partTransform.up, 0, 0, 0, 0, false);
 
             Vector3 CoMoffset = (partPosition - CoM).normalized;
@@ -1044,8 +856,10 @@ namespace ferram4
             if (!AoAcurrentFlap.NearlyEqual(AoAdesiredFlap))
                 AoAcurrentFlap = BlendDeflectionLinear(AoAcurrentFlap,
                                                        AoAdesiredFlap,
-                                                       maxdeflectFlap,
-                                                       isSpoiler ? timeConstantSpoiler : timeConstantFlap,
+                                                       UnifiedDeployEnabled && !isFlap && !isSpoiler
+                                                           ? Math.Abs(UnifiedDeployAngle) : maxdeflectFlap,
+                                                       isSpoiler || UnifiedDeployEnabled && !isFlap
+                                                           ? timeConstantSpoiler : timeConstantFlap,
                                                        justStarted);
             AoAoffset = AoAcurrentFlap + AoAcurrentControl;
         }
@@ -1074,7 +888,7 @@ namespace ferram4
 
             // Visually animate the surface. Skipped on a sweep worker, off the main thread; the
             // animation mutates a Unity Transform and is cosmetic.
-            if (!SweepGeom.HasValue)
+            if (!SweepGeom.HasValue && movableSection != null)
             {
                 movableSection.localRotation = MovableOrig;
                 if (!AoAoffset.NearlyEqual(0))
@@ -1190,10 +1004,29 @@ namespace ferram4
                 AoAcurrentFlap += maxdeflectFlap * flapLocation * flap * 0.3333333333333;
             else if (isSpoiler)
                 AoAcurrentFlap += braking ? maxdeflectFlap * spoilerLocation : 0;
+            else if (UnifiedDeployEnabled)
+                AoAcurrentFlap = UnifiedDeploymentDeflection(UnifiedDeployed || braking);
 
             AoAdesiredFlap = AoAcurrentFlap;
             AoAoffset = AoAcurrentFlap + AoAcurrentControl;
             DeflectionAnimation();
+        }
+
+        private double UnifiedDeploymentDeflection(bool deployed)
+        {
+            // Positive follows the original flap convention, negative reverses it.
+            // A perpendicular/radial surface must still be able to deploy.
+            return deployed ? UnifiedDeployAngle * (flapLocation == 0 ? 1 : flapLocation) : 0;
+        }
+
+        internal void RefreshUnifiedEditorDeployment()
+        {
+            if (!HighLogic.LoadedSceneIsEditor || EditorLogic.RootPart == null || movableSection == null)
+                return;
+
+            // The editor PAW represents a neutral-control preview. The existing
+            // analytic surface model computes the same orientation used by sweeps.
+            SetControlStateEditor(part.partTransform.position, part.partTransform.up, 0, 0, 0, 0, false);
         }
 
         public override void OnLoad(ConfigNode node)
@@ -1212,27 +1045,6 @@ namespace ferram4
                     rollaxis = tmpBool ? 100 : 0;
         }
 
-        //For some reason, all the UIRange values are saved in the config files, and there is no way to prevent that
-        //This makes the options limited for people loading old crafts with new FAR
-        //This resets the values to what they should be
-        // Unused: nothing in FAR calls it (commented out after the test suite's coverage run)
-        // // ReSharper disable once UnusedMember.Local
-        // private void FixAllUIRanges()
-        // {
-        //     FixWrongUIRange("pitchaxis", 100, -100);
-        //     FixWrongUIRange("yawaxis", 100, -100);
-        //     FixWrongUIRange("rollaxis", 100, -100);
-        //     FixWrongUIRange("brakeRudder", 100, -100);
-        //     FixWrongUIRange("maxdeflect", 40, -40);
-        //     FixWrongUIRange("maxdeflectFlap", 85, -85);
-        // }
 
-        // Unused: nothing in FAR calls it (commented out after the test suite's coverage run)
-        // private void FixWrongUIRange(string field, float upperRange, float lowerRange)
-        // {
-        //     var tmpUI = (UI_FloatRange)Fields[field].uiControlEditor;
-        //     tmpUI.maxValue = upperRange;
-        //     tmpUI.minValue = lowerRange;
-        // }
     }
 }

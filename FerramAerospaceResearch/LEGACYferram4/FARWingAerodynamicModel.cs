@@ -179,8 +179,8 @@ namespace ferram4
             get { return (massOverride > float.MinValue) ? massOverride : null; }
             set
             {
-                Fields[nameof(curWingMass)].guiActiveEditor = value is not null;
-                Fields[nameof(massMultiplier)].guiActiveEditor = value is not null;
+                Fields[nameof(curWingMass)].guiActiveEditor = value is not null && !(this is FARControllableSurface);
+                Fields[nameof(massMultiplier)].guiActiveEditor = value is not null && !(this is FARControllableSurface);
                 massOverride = value ?? float.MinValue;
             }
         }

@@ -25,6 +25,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- KSPCommunityFixes already depends on Harmony; use its installed runtime. -->
+    <PackageReference Include="Lib.Harmony" Version="2.2.1" ExcludeAssets="runtime" PrivateAssets="all" />
     <!-- KSPBuildTools doesn't reference KSPAssets on its own -->
     <Reference Include="KSPAssets">
       <HintPath>$(KSPBT_ManagedPath)\KSPAssets.dll</HintPath>

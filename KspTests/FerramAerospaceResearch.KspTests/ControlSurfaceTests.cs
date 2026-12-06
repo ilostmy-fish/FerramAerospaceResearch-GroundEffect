@@ -240,65 +240,69 @@ namespace FerramAerospaceResearch.KspTests
         }
 
         /// <summary>
-        /// The flap buttons in the part menu step a flap and its mirror twin together; the flap action groups' actions
-        /// step a flap up to full and back; the brakes action group puts every surface's spoiler out and back in.
+        /// The unified deployment controls on FAR and stock surfaces use the actual
+        /// vessel brakes action group, including zero-angle surfaces.
         /// </summary>
-        [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = Far.Plane, CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 900)]
+        [UITest(Kind = "Check", StartsAt = StartState.Flight, Craft = "Mallard", CraftDir = "SPH", LaunchSite = "Runway", TimeoutSec = 900)]
         public static IEnumerator Behaviour_FlapsAndSpoilersFromTheirControls(TestContext ctx)
         {
             yield return Wait.Seconds(5);
             Vessel v = FlightGlobals.ActiveVessel;
-            List<FARControllableSurface> all = v.parts.SelectMany(p => p.Modules.OfType<FARControllableSurface>()).ToList();
-            List<Tweakables> saved = all.Select(s => new Tweakables(s)).ToList();
+            var all = v.parts.SelectMany(p => p.Modules.OfType<FARControlSurfacePAW>()).ToList();
+            Assert.True(all.Count > 2, "unified surfaces present in flight");
+            FARControlSurfacePAW far = all.First(p => p.part.FindModuleImplementing<FARControllableSurface>() != null);
+            FARControlSurfacePAW stock = all.First(p => p.part.FindModuleImplementing<ModuleAeroSurface>() != null);
+            var farSurface = far.part.FindModuleImplementing<FARControllableSurface>();
+            var stockSurface = stock.part.FindModuleImplementing<ModuleAeroSurface>();
+            var deflection = typeof(ModuleControlSurface).GetField("deflection",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            Assert.NotNull(deflection, "native stock surface deflection");
+            Assert.True(all.All(p => p.IsReady &&
+                (p.Actions[nameof(FARControlSurfacePAW.ToggleDeploy)].actionGroup & KSPActionGroup.Brakes) != 0),
+                "all surfaces are bound to Brakes");
             try
             {
-                FARControllableSurface flap = HorizontalSurfaces(v).FirstOrDefault(s => s.part.symmetryCounterparts.Count > 0);
-                Assert.NotNull(flap, "a horizontal surface with a mirror twin");
-                FARControllableSurface twin = flap.part.symmetryCounterparts[0].Modules.OfType<FARControllableSurface>().First();
-                foreach (FARControllableSurface s in new[] { flap, twin })
-                {
-                    s.isFlap = true;
-                    s.SetDeflection(0);
-                }
-
-                ctx.Step("part menu buttons");
-                Assert.True(flap.Events["DeflectMore"].active && !flap.Events["DeflectLess"].active, "flaps up: only the down button offered");
-                flap.DeflectMore();
-                Assert.Equal(1, flap.flapDeflectionLevel, "the flap one step down");
-                Assert.Equal(1, twin.flapDeflectionLevel, "its twin one step down with it");
-                flap.DeflectMore();
-                flap.DeflectLess();
-                Assert.Equal(1, twin.flapDeflectionLevel, "the twin follows the flap back up");
-                flap.DeflectLess();
-                Assert.Equal(0, flap.flapDeflectionLevel, "the flap up again");
-                Assert.Equal(0, twin.flapDeflectionLevel, "its twin up again");
-
-                ctx.Step("flap action groups");
-                var param = new KSPActionParam(KSPActionGroup.None, KSPActionType.Activate);
-                for (int i = 0; i < 5; i++)
-                    flap.Actions["IncreaseDeflect"].Invoke(param);
-                Assert.Equal(3, flap.flapDeflectionLevel, "the increase action steps the flap down to full and stops there");
-                Assert.False(flap.Events["DeflectMore"].active, "no down button at full flap");
-                flap.Actions["DecreaseDeflect"].Invoke(param);
-                Assert.Equal(2, flap.flapDeflectionLevel, "the decrease action steps it up one");
-                for (int i = 0; i < 4; i++)
-                    flap.Actions["DecreaseDeflect"].Invoke(param);
-                Assert.Equal(0, flap.flapDeflectionLevel, "and up to nothing");
-
-                ctx.Step("brakes action group");
-                Assert.Equal(KSPActionGroup.Brakes, FARActionGroupConfiguration.map(FARActionGroupConfiguration.ID_SPOILER), "spoilers on the brakes group (FAR's default)");
-                Ctrl.Brakes(true);
-                yield return Wait.Frames(3);
-                Assert.True(all.All(s => s.brake), "brakes on: every surface's spoiler out");
+                v.ActionGroups.SetGroup(KSPActionGroup.SAS, false);
+                Ctrl.Attach();
+                Ctrl.Set(pitch: 0, yaw: 0, roll: 0);
                 Ctrl.Brakes(false);
-                yield return Wait.Frames(3);
-                Assert.True(all.All(s => !s.brake), "brakes off: spoilers in");
+                foreach (FARControlSurfacePAW paw in new[] { far, stock })
+                {
+                    paw.deployAngle = -10;
+                    var field = paw.Fields[nameof(FARControlSurfacePAW.deployAngle)];
+                    field.uiControlFlight.onFieldChanged(field, 0f);
+                }
+                Assert.True(!farSurface.Events["DeflectMore"].active && !farSurface.Events["DeflectLess"].active,
+                    "legacy flap buttons are removed");
+
+                ctx.Step("actual vessel brakes group");
+                Ctrl.Brakes(true);
+                yield return Wait.Seconds(5);
+                Assert.True(all.All(p => p.deploy), "brakes extend all surfaces");
+                Assert.Near(10, Math.Abs(farSurface.ControlDeflection), 0.6, "FAR signed deployment");
+                Assert.Near(10, Math.Abs((float)deflection.GetValue(stockSurface)), 0.6, "stock signed deployment");
+                foreach (FARControlSurfacePAW paw in all.Where(p => p.deployAngle == 0))
+                {
+                    var surface = paw.part.FindModuleImplementing<FARControllableSurface>();
+                    if (surface != null)
+                        Assert.Near(0, surface.ControlDeflection, 0.6, "zero-angle surface stays neutral");
+                }
+                Ctrl.Brakes(false);
+                yield return Wait.Seconds(5);
+                Assert.True(all.All(p => !p.deploy), "releasing brakes retracts all surfaces");
+                Assert.Near(0, farSurface.ControlDeflection, 0.6, "FAR retraction");
+                Assert.Near(0, (float)deflection.GetValue(stockSurface), 0.6, "stock retraction");
+
+                ctx.Step("existing spoiler API drives unified deployment");
+                FARAPI.VesselSetSpoilers(v, true);
+                Assert.True(all.All(p => p.deploy) && FARAPI.VesselSpoilerSetting(v), "API extends unified surfaces");
+                FARAPI.VesselSetSpoilers(v, false);
+                Assert.True(all.All(p => !p.deploy) && !FARAPI.VesselSpoilerSetting(v), "API retracts unified surfaces");
             }
             finally
             {
                 Ctrl.Brakes(false);
-                foreach (Tweakables t in saved)
-                    t.Restore();
+                Ctrl.Detach();
             }
         }
 
